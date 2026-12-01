@@ -1,4 +1,5 @@
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || " ")
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "")
+  .trim()
   .replace(/\/$/, "");
 
 export async function apiRequest(path, options = {}) {
@@ -33,7 +34,9 @@ export async function apiRequest(path, options = {}) {
     } catch {
       // Keep the HTTP status message when the response body cannot be read.
     }
-    throw new Error(message);
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
   }
 
   if (response.status === 204) return null;

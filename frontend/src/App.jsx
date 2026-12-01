@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { apiRequest } from "./api.js";
 
 const money = (amount) =>
@@ -87,12 +87,20 @@ function getSavedCart() {
   }
 }
 
-function getSavedUser() {
+function getSavedCheckoutDetails() {
   try {
-    const saved = JSON.parse(window.localStorage.getItem("form-field-user") || "null");
-    return saved && typeof saved.customerId === "string" ? saved : null;
+    const saved = JSON.parse(window.localStorage.getItem("form-field-checkout-details") || "null");
+    if (!saved || typeof saved !== "object") {
+      return { customerName: "", email: "", phone: "", address: "" };
+    }
+    return {
+      customerName: typeof saved.customerName === "string" ? saved.customerName : "",
+      email: typeof saved.email === "string" ? saved.email : "",
+      phone: typeof saved.phone === "string" ? saved.phone : "",
+      address: typeof saved.address === "string" ? saved.address : "",
+    };
   } catch {
-    return null;
+    return { customerName: "", email: "", phone: "", address: "" };
   }
 }
 
@@ -106,8 +114,6 @@ function Icon({ name, size = 20 }) {
     minus: <path d="M5 12h14" />,
     check: <path d="m5 12 4 4L19 6" />,
     leaf: <><path d="M20 4c-9 0-15 4-15 11a5 5 0 0 0 5 5c7 0 11-6 10-16Z" /><path d="M5 20c3-5 7-8 12-11" /></>,
-    user: <><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></>,
-    logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></>,
   };
   return (
     <svg
@@ -127,9 +133,9 @@ function Icon({ name, size = 20 }) {
 }
 
 function App() {
+  const initialCheckout = useMemo(() => getSavedCheckoutDetails(), []);
   const [products, setProducts] = useState([]);
   const [cart, setCart] = useState(getSavedCart);
-  const [currentUser, setCurrentUser] = useState(getSavedUser);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
@@ -139,23 +145,10 @@ function App() {
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [checkoutError, setCheckoutError] = useState("");
-
-  // Auth modal states
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authTab, setAuthTab] = useState("login");
-  const [loginEmail, setLoginEmail] = useState("");
-  const [registerData, setRegisterData] = useState({
-    customerName: "",
-    email: "",
-    phone: "",
-    address: "",
-  });
-  const [authError, setAuthError] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);
-  const [pendingCheckout, setPendingCheckout] = useState(false);
-  const [checkoutAddress, setCheckoutAddress] = useState("");
-  const [checkoutPhone, setCheckoutPhone] = useState("");
-  const deletingIdsRef = useRef(new Set());
+  const [checkoutName, setCheckoutName] = useState(initialCheckout.customerName);
+  const [checkoutEmail, setCheckoutEmail] = useState(initialCheckout.email);
+  const [checkoutAddress, setCheckoutAddress] = useState(initialCheckout.address);
+  const [checkoutPhone, setCheckoutPhone] = useState(initialCheckout.phone);
 
   async function loadProducts() {
     try {
@@ -177,51 +170,14 @@ function App() {
     }
   }
 
-  function populateCheckoutFromCustomer(customer) {
-    const rawAddr = typeof customer?.address === "string" ? customer.address.trim() : "";
-    const rawPhone = customer?.phone != null ? String(customer.phone).trim() : "";
-    const defaultAddr = rawAddr && !rawAddr.includes("Please provide") ? rawAddr : "";
-    const defaultPh = rawPhone && rawPhone !== "9999999999" ? rawPhone.replace(/\D/g, "").slice(-10) : "";
-    setCheckoutAddress(defaultAddr);
-    setCheckoutPhone(defaultPh);
-    setCheckoutError("");
-  }
-
-  function openCheckout(customerOverride) {
-    const user = customerOverride || currentUser;
+  function openCheckout() {
     setCartOpen(false);
-    if (!user) {
-      setPendingCheckout(true);
-      setAuthModalOpen(true);
-      setNotice("Please sign in or create an account to checkout.");
-      setTimeout(() => setNotice(""), 3500);
-      return;
-    }
-    populateCheckoutFromCustomer(user);
+    setCheckoutError("");
     setCheckoutOpen(true);
   }
 
   useEffect(() => {
     loadProducts();
-
-    const savedUser = getSavedUser();
-    if (savedUser?.customerId) {
-      apiRequest(`/api/customers/${encodeURIComponent(savedUser.customerId)}`)
-        .then((freshCustomer) => {
-          if (freshCustomer && typeof freshCustomer.customerId === "string") {
-            setCurrentUser((prev) => {
-              if (prev?.customerId !== savedUser.customerId) {
-                return prev;
-              }
-              window.localStorage.setItem("form-field-user", JSON.stringify(freshCustomer));
-              return freshCustomer;
-            });
-          }
-        })
-        .catch(() => {
-          // Keep cached user if backend refresh fails
-        });
-    }
 
     const urlParams = new URLSearchParams(window.location.search);
     const checkoutResult = urlParams.get("checkout");
@@ -261,35 +217,6 @@ function App() {
     window.localStorage.setItem("form-field-cart", JSON.stringify(cart));
   }, [cart]);
 
-  // When user is authenticated, fetch their remote Catalyst cart
-  useEffect(() => {
-    if (currentUser?.customerId && products.length > 0) {
-      loadServerCart(currentUser.customerId, products);
-    }
-  }, [currentUser?.customerId, products.length]);
-
-  async function loadServerCart(customerId, currentProducts) {
-    try {
-      const res = await apiRequest(`/api/cart/${encodeURIComponent(customerId)}`);
-      if (res && res.items) {
-        const itemsList = Object.values(res.items).map((item) => {
-          const prod = (currentProducts || []).find((p) => p.productId === item.productId);
-          return {
-            productId: item.productId,
-            prodName: item.prodName || prod?.prodName || "Product",
-            prodPrice: item.prodPrice ?? prod?.prodPrice ?? 0,
-            prodQuantity: prod?.prodQuantity ?? 999,
-            prodImage: getProductImage(prod || item),
-            quantity: item.quantity,
-          };
-        });
-        setCart(itemsList);
-      }
-    } catch {
-      // In-memory or initial empty cart
-    }
-  }
-
   const categories = useMemo(
     () => ["Everything", ...new Set(products.map((product) => product.prodCategory).filter(Boolean))],
     [products],
@@ -314,8 +241,7 @@ function App() {
     0,
   );
 
-  // Live cart addition with Catalyst DataStore persistence
-  async function addToCart(product) {
+  function addToCart(product) {
     if (product.prodQuantity <= 0) return;
     const existing = cart.find((item) => item.productId === product.productId);
     if (existing && existing.quantity >= product.prodQuantity) {
@@ -323,8 +249,6 @@ function App() {
       setTimeout(() => setNotice(""), 2600);
       return;
     }
-
-    const newQty = existing ? existing.quantity + 1 : 1;
 
     setCart((current) => {
       const currentItem = current.find((item) => item.productId === product.productId);
@@ -337,29 +261,9 @@ function App() {
     });
     setNotice(`${product.prodName} added to your bag.`);
     setTimeout(() => setNotice(""), 2600);
-
-    // Live sync to Catalyst DataStore Cartitem table if logged in
-    if (currentUser?.customerId) {
-      try {
-        if (existing) {
-          await apiRequest(`/api/cart/${encodeURIComponent(currentUser.customerId)}/items/${encodeURIComponent(product.productId)}`, {
-            method: "PUT",
-            body: JSON.stringify({ quantity: newQty }),
-          });
-        } else {
-          await apiRequest(`/api/cart/${encodeURIComponent(currentUser.customerId)}/items`, {
-            method: "POST",
-            body: JSON.stringify({ productId: product.productId, quantity: 1 }),
-          });
-        }
-      } catch (err) {
-        console.error("Failed to update Catalyst cart:", err);
-      }
-    }
   }
 
-  // Live quantity change with Catalyst DataStore persistence
-  async function changeQuantity(productId, amount) {
+  function changeQuantity(productId, amount) {
     const item = cart.find((entry) => entry.productId === productId);
     if (!item) return;
     const product = products.find((entry) => entry.productId === productId);
@@ -375,39 +279,11 @@ function App() {
         entry.productId === productId ? { ...entry, quantity: newQty } : entry,
       ),
     );
-
-    if (currentUser?.customerId) {
-      try {
-        await apiRequest(`/api/cart/${encodeURIComponent(currentUser.customerId)}/items/${encodeURIComponent(productId)}`, {
-          method: "PUT",
-          body: JSON.stringify({ quantity: newQty }),
-        });
-      } catch (err) {
-        console.error("Failed to update Catalyst cart:", err);
-      }
-    }
   }
 
-  // Live deletion from Catalyst DataStore Cartitem table
-  async function removeFromCart(productId) {
+  function removeFromCart(productId) {
     if (!productId) return;
     setCart((current) => current.filter((entry) => entry.productId !== productId));
-
-    if (currentUser?.customerId) {
-      if (deletingIdsRef.current.has(productId)) {
-        return; // Prevent duplicate in-flight deletion request
-      }
-      deletingIdsRef.current.add(productId);
-      try {
-        await apiRequest(`/api/cart/${encodeURIComponent(currentUser.customerId)}/items/${encodeURIComponent(productId)}`, {
-          method: "DELETE",
-        });
-      } catch (err) {
-        console.warn("Catalyst cart item removal note:", err?.message || err);
-      } finally {
-        deletingIdsRef.current.delete(productId);
-      }
-    }
   }
 
   // Synchronize entire cart to backend prior to order placement
@@ -443,152 +319,54 @@ function App() {
     }
   }
 
-  // Authentication Handlers
-  async function handleLogin(e) {
-    e.preventDefault();
-    const cleanEmail = loginEmail.trim();
-    if (!cleanEmail) {
-      setAuthError("Please enter your email address.");
-      return;
-    }
-    if (!isValidEmail(cleanEmail)) {
-      setAuthError("Please enter a valid email address (e.g. name@example.com).");
-      return;
-    }
-
-    setAuthBusy(true);
-    setAuthError("");
+  async function resolveCheckoutCustomer(details) {
     try {
-      const customer = await apiRequest("/api/customers/login", {
+      return await apiRequest("/api/customers", {
         method: "POST",
-        body: JSON.stringify({ email: cleanEmail }),
+        body: JSON.stringify(details),
       });
-      setCurrentUser(customer);
-      window.localStorage.setItem("form-field-user", JSON.stringify(customer));
-      setAuthModalOpen(false);
-      setNotice(`Welcome back, ${customer.customerName}!`);
-      setTimeout(() => setNotice(""), 3000);
-
-      // Persist local cart to customer's account in Catalyst
-      await syncCart(customer.customerId);
-      await loadServerCart(customer.customerId, products);
-
-      if (pendingCheckout) {
-        setPendingCheckout(false);
-        openCheckout(customer);
-      } else {
-        populateCheckoutFromCustomer(customer);
-      }
     } catch (err) {
-      setAuthError(err.message || "Failed to sign in. Please verify your email.");
-    } finally {
-      setAuthBusy(false);
-    }
-  }
-
-  async function handleRegister(e) {
-    e.preventDefault();
-    const cleanName = registerData.customerName.trim();
-    const cleanEmail = registerData.email.trim();
-    const cleanPhone = registerData.phone.trim();
-    const cleanAddress = registerData.address.trim();
-
-    if (!cleanName) {
-      setAuthError("Please enter your full name.");
-      return;
-    }
-    if (/\d/.test(cleanName)) {
-      setAuthError("Numbers are not allowed in the name field. Please enter letters only.");
-      return;
-    }
-    if (!isValidName(cleanName)) {
-      setAuthError("Name can only contain letters, spaces, and hyphens.");
-      return;
-    }
-    if (!cleanEmail) {
-      setAuthError("Please enter your email address.");
-      return;
-    }
-    if (!isValidEmail(cleanEmail)) {
-      setAuthError("Please enter a valid email address (e.g. name@example.com).");
-      return;
-    }
-    if (!cleanPhone) {
-      setAuthError("Please enter your phone number.");
-      return;
-    }
-    if (/\D/.test(cleanPhone)) {
-      setAuthError("Phone number cannot contain letters or strings. Only numbers are allowed.");
-      return;
-    }
-    if (cleanPhone.length !== 10) {
-      setAuthError("Phone number must be exactly 10 digits.");
-      return;
-    }
-    if (!cleanAddress) {
-      setAuthError("Please enter your delivery address.");
-      return;
-    }
-
-    setAuthBusy(true);
-    setAuthError("");
-    try {
-      const customer = await apiRequest("/api/customers", {
+      if (err.status !== 409) {
+        throw err;
+      }
+      const existing = await apiRequest("/api/customers/login", {
         method: "POST",
-        body: JSON.stringify({
-          customerName: cleanName,
-          email: cleanEmail,
-          phone: cleanPhone,
-          address: cleanAddress,
-        }),
+        body: JSON.stringify({ email: details.email }),
       });
-      setCurrentUser(customer);
-      window.localStorage.setItem("form-field-user", JSON.stringify(customer));
-      setAuthModalOpen(false);
-      setNotice(`Welcome, ${customer.customerName}! Your account is ready.`);
-      setTimeout(() => setNotice(""), 3000);
-
-      await syncCart(customer.customerId);
-      await loadServerCart(customer.customerId, products);
-
-      if (pendingCheckout) {
-        setPendingCheckout(false);
-        openCheckout(customer);
-      } else {
-        populateCheckoutFromCustomer(customer);
-      }
-    } catch (err) {
-      setAuthError(err.message || "Registration failed. Please check your information.");
-    } finally {
-      setAuthBusy(false);
+      return apiRequest(`/api/customers/${encodeURIComponent(existing.customerId)}`, {
+        method: "PUT",
+        body: JSON.stringify(details),
+      });
     }
   }
 
-  function handleLogout() {
-    setCurrentUser(null);
-    window.localStorage.removeItem("form-field-user");
-    setCart([]);
-    window.localStorage.removeItem("form-field-cart");
-    setPendingCheckout(false);
-    setCheckoutAddress("");
-    setCheckoutPhone("");
-    setCheckoutError("");
-    setNotice("You have signed out.");
-    setTimeout(() => setNotice(""), 2600);
-  }
-
-  // Order Placement - STRICTLY GATED TO LOGGED-IN CUSTOMERS
   async function placeOrder(event) {
     event.preventDefault();
-    if (!currentUser) {
-      setCheckoutError("You must be signed in to place an order.");
-      setAuthModalOpen(true);
-      return;
-    }
-
+    const cleanName = checkoutName.trim();
+    const cleanEmail = checkoutEmail.trim();
     const cleanAddr = checkoutAddress.trim();
     const cleanPh = checkoutPhone.trim();
 
+    if (!cleanName) {
+      setCheckoutError("Please enter your full name.");
+      return;
+    }
+    if (/\d/.test(cleanName)) {
+      setCheckoutError("Numbers are not allowed in the name field. Please enter letters only.");
+      return;
+    }
+    if (!isValidName(cleanName)) {
+      setCheckoutError("Name can only contain letters, spaces, and hyphens.");
+      return;
+    }
+    if (!cleanEmail) {
+      setCheckoutError("Please enter your email address.");
+      return;
+    }
+    if (!isValidEmail(cleanEmail)) {
+      setCheckoutError("Please enter a valid email address (e.g. name@example.com).");
+      return;
+    }
     if (!cleanAddr) {
       setCheckoutError("Please enter your delivery address.");
       return;
@@ -605,28 +383,18 @@ function App() {
     setCheckoutBusy(true);
     setCheckoutError("");
     try {
-      const customerId = currentUser.customerId;
+      const details = {
+        customerName: cleanName,
+        email: cleanEmail,
+        phone: cleanPh,
+        address: cleanAddr,
+      };
+      window.localStorage.setItem("form-field-checkout-details", JSON.stringify(details));
 
-      // Sync updated contact/address back to customer profile in Catalyst
-      if (cleanAddr !== currentUser.address || cleanPh !== currentUser.phone) {
-        try {
-          const updated = await apiRequest(`/api/customers/${encodeURIComponent(customerId)}`, {
-            method: "PUT",
-            body: JSON.stringify({
-              customerName: currentUser.customerName,
-              email: currentUser.email,
-              phone: cleanPh,
-              address: cleanAddr,
-            }),
-          });
-          setCurrentUser(updated);
-          window.localStorage.setItem("form-field-user", JSON.stringify(updated));
-        } catch (updateErr) {
-          console.warn("Could not sync updated contact info to customer profile:", updateErr);
-        }
-      }
+      const customer = await resolveCheckoutCustomer(details);
+      const customerId = customer.customerId;
 
-      // Ensure backend cart is completely up to date with bag
+      // Ensure backend cart is completely up to date with bag before creating the order
       await syncCart(customerId);
 
       const order = await apiRequest(`/api/orders/${encodeURIComponent(customerId)}`, {
@@ -669,23 +437,6 @@ function App() {
         </nav>
 
         <div className="header-actions">
-          {currentUser ? (
-            <div className="user-badge">
-              <span className="user-avatar" title={currentUser.email}>
-                {currentUser.customerName.charAt(0).toUpperCase()}
-              </span>
-              <span>{currentUser.customerName}</span>
-              <button className="logout-button" onClick={handleLogout} title="Sign out">
-                Sign out
-              </button>
-            </div>
-          ) : (
-            <button className="auth-button" onClick={() => { setPendingCheckout(false); setAuthTab("login"); setAuthError(""); setAuthModalOpen(true); }}>
-              <Icon name="user" size={16} />
-              <span>Sign in</span>
-            </button>
-          )}
-
           <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Open bag, ${itemCount} items`}>
             <Icon name="bag" size={20} />
             <span>Bag</span>
@@ -917,182 +668,62 @@ function App() {
         </div>
       )}
 
-      {/* Customer Authentication Modal (Login & Register) */}
-      {authModalOpen && (
-        <div className="overlay modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !authBusy) { setAuthModalOpen(false); setPendingCheckout(false); } }}>
-          <section className="auth-modal" aria-labelledby="auth-modal-title">
-            <div className="drawer-header">
-              <div>
-                <p className="eyebrow">{pendingCheckout ? "CHECKOUT REQUIREMENT" : "WELCOME"}</p>
-                <h2 id="auth-modal-title">{authTab === "login" ? "Sign in to your account" : "Create your account"}</h2>
-              </div>
-              <button className="icon-button" onClick={() => { setAuthModalOpen(false); setPendingCheckout(false); }} disabled={authBusy} aria-label="Close sign in"><Icon name="close" /></button>
-            </div>
-
-            {pendingCheckout && (
-              <div className="auth-notice">
-                <Icon name="leaf" size={16} />
-                <span>An account is required to place your order and securely save your bag.</span>
-              </div>
-            )}
-
-            <div className="auth-tabs">
-              <button
-                type="button"
-                className={`auth-tab ${authTab === "login" ? "active" : ""}`}
-                onClick={() => { setAuthTab("login"); setAuthError(""); }}
-              >
-                Sign in
-              </button>
-              <button
-                type="button"
-                className={`auth-tab ${authTab === "register" ? "active" : ""}`}
-                onClick={() => { setAuthTab("register"); setAuthError(""); }}
-              >
-                Create account
-              </button>
-            </div>
-
-            {authError && <p className="auth-error" role="alert">{authError}</p>}
-
-            {authTab === "login" ? (
-              <form className="auth-form" onSubmit={handleLogin} noValidate>
-                <label className="form-field full-field">
-                  <span>Registered Email</span>
-                  <input
-                    type="email"
-                    required
-                    placeholder="you@example.com"
-                    value={loginEmail}
-                    onChange={(e) => {
-                      setLoginEmail(e.target.value);
-                      if (authError) setAuthError("");
-                    }}
-                    autoComplete="email"
-                    pattern="^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$"
-                    title="Please enter a valid email address (e.g. name@example.com)"
-                    className={loginEmail && !isValidEmail(loginEmail) ? "input-error" : ""}
-                  />
-                  {loginEmail && !isValidEmail(loginEmail) && (
-                    <span className="field-hint error-hint">Must be in email format: name@example.com</span>
-                  )}
-                </label>
-                <button className="button button-dark" type="submit" disabled={authBusy}>
-                  {authBusy ? "Verifying..." : "Sign in & continue"}
-                </button>
-              </form>
-            ) : (
-              <form className="auth-form" onSubmit={handleRegister} noValidate>
-                <label className="form-field">
-                  <span>Full name</span>
-                  <input
-                    required
-                    placeholder="Your full name"
-                    value={registerData.customerName}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (/\d/.test(val)) {
-                        setAuthError("Numbers are not allowed in the name field.");
-                      } else if (authError && authError.includes("name")) {
-                        setAuthError("");
-                      }
-                      setRegisterData({ ...registerData, customerName: val });
-                    }}
-                    autoComplete="name"
-                    pattern="^[a-zA-Z\s.'-]+$"
-                    title="Name cannot contain numbers"
-                    className={registerData.customerName && (/\d/.test(registerData.customerName) || !isValidName(registerData.customerName)) ? "input-error" : ""}
-                  />
-                  {registerData.customerName && /\d/.test(registerData.customerName) && (
-                    <span className="field-hint error-hint">Numbers are not allowed in the name field</span>
-                  )}
-                </label>
-                <label className="form-field">
-                  <span>Email address</span>
-                  <input
-                    type="email"
-                    required
-                    placeholder="you@example.com"
-                    value={registerData.email}
-                    onChange={(e) => {
-                      setRegisterData({ ...registerData, email: e.target.value });
-                      if (authError && authError.includes("email")) setAuthError("");
-                    }}
-                    autoComplete="email"
-                    pattern="^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$"
-                    title="Please enter a valid email address (e.g. name@example.com)"
-                    className={registerData.email && !isValidEmail(registerData.email) ? "input-error" : ""}
-                  />
-                  {registerData.email && !isValidEmail(registerData.email) && (
-                    <span className="field-hint error-hint">Must be in email format: name@example.com</span>
-                  )}
-                </label>
-                <label className="form-field">
-                  <span>Phone number (10 digits)</span>
-                  <input
-                    type="tel"
-                    required
-                    maxLength={10}
-                    placeholder="10-digit mobile number"
-                    value={registerData.phone}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      if (/\D/.test(raw)) {
-                        setAuthError("Phone number cannot contain letters or strings. Only numbers are allowed.");
-                      } else if (authError && authError.includes("Phone")) {
-                        setAuthError("");
-                      }
-                      const digits = raw.replace(/\D/g, "").slice(0, 10);
-                      setRegisterData({ ...registerData, phone: digits });
-                    }}
-                    autoComplete="tel"
-                    pattern="[0-9]{10}"
-                    title="Phone number must only contain numbers and be up to 10 digits"
-                    className={registerData.phone && registerData.phone.length !== 10 ? "input-error" : ""}
-                  />
-                  {registerData.phone && registerData.phone.length > 0 && registerData.phone.length < 10 && (
-                    <span className="field-hint error-hint">Must be 10 digits ({registerData.phone.length}/10 entered)</span>
-                  )}
-                  {registerData.phone && registerData.phone.length === 10 && (
-                    <span className="field-hint" style={{ color: "#36683e" }}>✓ 10 digits entered</span>
-                  )}
-                </label>
-                <label className="form-field">
-                  <span>Delivery address</span>
-                  <input
-                    required
-                    placeholder="Street, City, Postal Code"
-                    value={registerData.address}
-                    onChange={(e) => {
-                      setRegisterData({ ...registerData, address: e.target.value });
-                      if (authError) setAuthError("");
-                    }}
-                    autoComplete="street-address"
-                  />
-                </label>
-                <button className="button button-dark" type="submit" disabled={authBusy}>
-                  {authBusy ? "Creating account..." : "Register & continue"}
-                </button>
-              </form>
-            )}
-          </section>
-        </div>
-      )}
-
-      {/* Checkout Modal - Available ONLY to Logged-in Customers */}
-      {checkoutOpen && currentUser && (
+      {/* Guest Checkout Modal */}
+      {checkoutOpen && (
         <div className="overlay modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !checkoutBusy) setCheckoutOpen(false); }}>
           <section className="checkout-modal" aria-labelledby="checkout-title">
             <div className="drawer-header">
               <div><p className="eyebrow">ONE LAST THING</p><h2 id="checkout-title">Let’s make it yours.</h2></div>
               <button className="icon-button" onClick={() => setCheckoutOpen(false)} disabled={checkoutBusy} aria-label="Close checkout"><Icon name="close" /></button>
             </div>
-            <p className="checkout-intro">Confirm your order details and proceed to secure payment.</p>
+            <p className="checkout-intro">Enter your contact and delivery details to proceed to secure payment.</p>
 
-            <form className="checkout-form" onSubmit={placeOrder}>
-              <div className="customer-summary-card">
-                <div><strong>Ordering as:</strong> {currentUser.customerName} ({currentUser.email})</div>
-              </div>
+            <form className="checkout-form" onSubmit={placeOrder} noValidate>
+              <label className="form-field">
+                <span>Full name</span>
+                <input
+                  required
+                  placeholder="Your full name"
+                  value={checkoutName}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setCheckoutName(val);
+                    if (/\d/.test(val)) {
+                      setCheckoutError("Numbers are not allowed in the name field.");
+                    } else if (checkoutError) {
+                      setCheckoutError("");
+                    }
+                  }}
+                  autoComplete="name"
+                  pattern="^[a-zA-Z\s.'-]+$"
+                  title="Name cannot contain numbers"
+                  className={checkoutName && (/\d/.test(checkoutName) || !isValidName(checkoutName)) ? "input-error" : ""}
+                />
+                {checkoutName && /\d/.test(checkoutName) && (
+                  <span className="field-hint error-hint">Numbers are not allowed in the name field</span>
+                )}
+              </label>
+
+              <label className="form-field">
+                <span>Email address</span>
+                <input
+                  type="email"
+                  required
+                  placeholder="you@example.com"
+                  value={checkoutEmail}
+                  onChange={(e) => {
+                    setCheckoutEmail(e.target.value);
+                    if (checkoutError) setCheckoutError("");
+                  }}
+                  autoComplete="email"
+                  pattern="^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$"
+                  title="Please enter a valid email address (e.g. name@example.com)"
+                  className={checkoutEmail && !isValidEmail(checkoutEmail) ? "input-error" : ""}
+                />
+                {checkoutEmail && !isValidEmail(checkoutEmail) && (
+                  <span className="field-hint error-hint">Must be in email format: name@example.com</span>
+                )}
+              </label>
 
               <label className="form-field full-field">
                 <span>Delivery address</span>
@@ -1117,9 +748,13 @@ function App() {
                   placeholder="10-digit mobile number"
                   value={checkoutPhone}
                   onChange={(e) => {
-                    const raw = e.target.value.replace(/\D/g, "").slice(0, 10);
-                    setCheckoutPhone(raw);
-                    if (checkoutError) setCheckoutError("");
+                    const raw = e.target.value;
+                    if (/\D/.test(raw)) {
+                      setCheckoutError("Phone number cannot contain letters or strings. Only numbers are allowed.");
+                    } else if (checkoutError) {
+                      setCheckoutError("");
+                    }
+                    setCheckoutPhone(raw.replace(/\D/g, "").slice(0, 10));
                   }}
                   autoComplete="tel"
                   pattern="[0-9]{10}"
