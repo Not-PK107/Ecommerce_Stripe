@@ -1,8 +1,8 @@
-# Form & Field — Full-Stack E-commerce Storefront
+# Catalyst Shop — Full-Stack E-commerce Storefront
 
 **A split-architecture e-commerce storefront built with Spring Boot (Java 25), React + Vite, Zoho Catalyst DataStore, and Stripe Checkout.**
 
-Form & Field separates the storefront UI (`frontend/`) from the REST API (`backend/`) so each tier can be developed, scaled, and deployed independently. The React 19 + Vite 6 storefront manages browsing, category/search filtering, persistent shopping bags, and guest checkout without requiring sign-in, while the Spring Boot 4.1.2 backend handles customer records, cart persistence, order creation, inventory deduction, and INR payments through Stripe Checkout and signed webhooks backed by Zoho Catalyst DataStore.
+Catalyst Shop separates the storefront UI (`frontend/`) from the REST API (`backend/`) so each tier can be developed, scaled, and deployed independently. The React 19 + Vite 6 storefront manages browsing, category/search filtering, persistent shopping bags, and guest checkout without requiring sign-in, while the Spring Boot 4.1.2 backend handles customer records, cart persistence, order creation, inventory deduction, and INR payments through Stripe Checkout and signed webhooks backed by Zoho Catalyst DataStore.
 
 [![Java](https://img.shields.io/badge/Java-25-ED8B00?style=flat&logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.2-6DB33F?style=flat&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
@@ -177,7 +177,7 @@ npm run preview
 - **No Sign-In Required (`/api/customers`):** Shoppers check out directly by entering their full name, email address, 10-digit phone number, and delivery address in the checkout modal. On submission, the storefront creates a customer record (`POST /api/customers`) or reuses and updates an existing customer by email (`POST /api/customers/login` + `PUT /api/customers/{customerId}` on `409 Conflict`).
 
 ### Shopping Bag & Cart Sync
-- **Slide-Over Shopping Bag (`/api/cart`):** Persistent cart stored in browser `localStorage` (`form-field-cart`) and synchronized to Catalyst `Cartitem` rows at checkout, with stock checks and `BigDecimal` subtotal calculation.
+- **Slide-Over Shopping Bag (`/api/cart`):** Persistent cart stored in browser `localStorage` (`catalyst-shop-cart`) and synchronized to Catalyst `Cartitem` rows at checkout, with stock checks and `BigDecimal` subtotal calculation.
 
 ### Checkout, Orders & Stripe Payments
 - **Order Creation & Fulfillment (`/api/orders`):** Converts the customer's server-side cart into `Orders` and `Orderitem` rows (`PENDING_PAYMENT`) with compensating cleanup if item insertion fails, supports cancellation (`CANCELLED`), and performs synchronized fulfillment (`PAID`) with stock deduction.

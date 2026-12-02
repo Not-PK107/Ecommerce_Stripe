@@ -78,7 +78,7 @@ function isValidPhone(phone) {
 
 function getSavedCart() {
   try {
-    const saved = JSON.parse(window.localStorage.getItem("form-field-cart") || "[]");
+    const saved = JSON.parse(window.localStorage.getItem("catalyst-shop-cart") || "[]");
     return Array.isArray(saved)
       ? saved.filter((item) => item && typeof item.productId === "string" && Number.isInteger(item.quantity) && item.quantity > 0)
       : [];
@@ -89,7 +89,7 @@ function getSavedCart() {
 
 function getSavedCheckoutDetails() {
   try {
-    const saved = JSON.parse(window.localStorage.getItem("form-field-checkout-details") || "null");
+    const saved = JSON.parse(window.localStorage.getItem("catalyst-shop-checkout-details") || "null");
     if (!saved || typeof saved !== "object") {
       return { customerName: "", email: "", phone: "", address: "" };
     }
@@ -181,13 +181,13 @@ function App() {
 
     const urlParams = new URLSearchParams(window.location.search);
     const checkoutResult = urlParams.get("checkout");
-    const orderId = urlParams.get("orderId") || window.localStorage.getItem("form-field-pending-order");
+    const orderId = urlParams.get("orderId") || window.localStorage.getItem("catalyst-shop-pending-order");
 
     if (checkoutResult === "success") {
       setNotice("Payment complete — updating inventory...");
       setCart([]);
-      window.localStorage.removeItem("form-field-cart");
-      window.localStorage.removeItem("form-field-pending-order");
+      window.localStorage.removeItem("catalyst-shop-cart");
+      window.localStorage.removeItem("catalyst-shop-pending-order");
       window.history.replaceState({}, "", window.location.pathname);
 
       (async () => {
@@ -207,14 +207,14 @@ function App() {
       })();
     } else if (checkoutResult === "cancelled") {
       setNotice("Checkout was cancelled. Your basket is still here.");
-      window.localStorage.removeItem("form-field-pending-order");
+      window.localStorage.removeItem("catalyst-shop-pending-order");
       window.history.replaceState({}, "", window.location.pathname);
     }
   }, []);
 
   // Sync cart to local storage for quick reload
   useEffect(() => {
-    window.localStorage.setItem("form-field-cart", JSON.stringify(cart));
+    window.localStorage.setItem("catalyst-shop-cart", JSON.stringify(cart));
   }, [cart]);
 
   const categories = useMemo(
@@ -389,7 +389,7 @@ function App() {
         phone: cleanPh,
         address: cleanAddr,
       };
-      window.localStorage.setItem("form-field-checkout-details", JSON.stringify(details));
+      window.localStorage.setItem("catalyst-shop-checkout-details", JSON.stringify(details));
 
       const customer = await resolveCheckoutCustomer(details);
       const customerId = customer.customerId;
@@ -402,7 +402,7 @@ function App() {
         body: JSON.stringify({ customerId }),
       });
 
-      window.localStorage.setItem("form-field-pending-order", order.orderId);
+      window.localStorage.setItem("catalyst-shop-pending-order", order.orderId);
 
       const payment = await apiRequest(
         `/api/payments/checkout/${encodeURIComponent(order.orderId)}`,
@@ -426,9 +426,9 @@ function App() {
       </div>
 
       <header className="site-header">
-        <a className="wordmark" href="#" aria-label="Form and Field home">
-          <span className="wordmark-symbol">f<span>.</span></span>
-          <span className="wordmark-copy">form & field<small>EVERYDAY, CONSIDERED</small></span>
+        <a className="wordmark" href="#" aria-label="Catalyst Shop home">
+          <span className="wordmark-symbol">c<span>.</span></span>
+          <span className="wordmark-copy">catalyst shop<small>EVERYDAY, CONSIDERED</small></span>
         </a>
         <nav className="main-nav" aria-label="Main navigation">
           <a href="#shop">Shop all</a>
@@ -590,11 +590,11 @@ function App() {
 
       <footer className="site-footer" id="footer">
         <a className="wordmark footer-wordmark" href="#">
-          <span className="wordmark-symbol">f<span>.</span></span>
-          <span className="wordmark-copy">form & field<small>EVERYDAY, CONSIDERED</small></span>
+          <span className="wordmark-symbol">c<span>.</span></span>
+          <span className="wordmark-copy">catalyst shop<small>EVERYDAY, CONSIDERED</small></span>
         </a>
         <span>Thoughtful finds for the everyday.</span>
-        <span className="footer-copy">© {new Date().getFullYear()} Form & Field</span>
+        <span className="footer-copy">© {new Date().getFullYear()} Catalyst Shop</span>
       </footer>
 
       {notice && <div className="toast"><Icon name="check" size={17} />{notice}</div>}
