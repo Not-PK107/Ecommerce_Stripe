@@ -85,7 +85,7 @@ cp frontend/.env.example frontend/.env
 | --- | --- | --- | --- |
 | `SERVER_PORT` | `8080` | Server-only | Local Spring Boot HTTP port (overridden by `X_ZOHO_CATALYST_LISTEN_PORT` on AppSail). |
 | `APP_CATALYST_ENABLED` | `true` | Server-only | Enables Catalyst DataStore for products and carts (`false` uses in-memory fallback for products/carts only). |
-| `APP_FRONTEND_URL` / `FRONTEND_URL` | `http://localhost:2000` | Server-only | Frontend origin used by `PaymentService` for Stripe `success_url` and `cancel_url` redirects. |
+| `APP_FRONTEND_URL` | `http://localhost:2000` | Server-only | Frontend origin used by `PaymentService` for Stripe `success_url` and `cancel_url` redirects (`FRONTEND_URL` is also supported as an alias). |
 | `APP_CORS_ALLOWED_ORIGIN` | `http://localhost:2000` | Server-only | Allowed frontend origin property defined in `application.properties`. |
 | `ZOHO_CATALYST_AUTH_MODE` | `auto` | Server-only | Catalyst SDK auth mode: `auto` (OAuth if configured, else AppSail headers) or `appsail`. |
 | `ZOHO_CATALYST_PROJECT_ID` | Required for OAuth mode | Server-only | Numeric Zoho Catalyst project ID. |
@@ -97,10 +97,7 @@ cp frontend/.env.example frontend/.env
 | `ZOHO_CATALYST_REFRESH_TOKEN` | Required for OAuth mode | Server-only | Catalyst SDK refresh token (used outside AppSail). |
 | `ZOHO_ACCOUNTS_URL` | `https://accounts.zoho.in` | Server-only | Zoho Accounts data center URL. |
 | `STRIPE_SECRET_KEY` | Required | Server-only | Stripe secret key (`sk_test_...` / `sk_live_...`) for `StripeConfig`. |
-| `STRIPE_PUBLISHABLE_KEY` | Optional | Server-only | Stripe publishable key (`pk_test_...`). |
 | `STRIPE_WEBHOOK_SECRET` | Required for webhooks | Server-only | Stripe webhook signing secret (`whsec_...`) for `/api/payments/webhook`. |
-
-> **Note:** `backend/.env.example` also lists `SPRING_APPLICATION_NAME` and legacy OAuth placeholders (`ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REDIRECT_URI`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) which are not required by the current Spring configuration.
 
 #### Frontend Environment Variables (`frontend/.env`)
 
@@ -288,7 +285,7 @@ This repository is structured as **two independent applications** (`backend/` an
    - `APP_CATALYST_ENABLED=true`
    - `ZOHO_CATALYST_AUTH_MODE=auto` (or `appsail` to use AppSail request headers)
    - `ZOHO_CATALYST_ENVIRONMENT=Production` (or `Development`)
-   - `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`
+   - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
    - `APP_FRONTEND_URL` / `FRONTEND_URL` (set to your deployed frontend URL once Slate is deployed)
 6. Deploy the backend AppSail service:
    ```bash
