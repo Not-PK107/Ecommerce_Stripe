@@ -161,6 +161,33 @@ class OrderServiceTest {
         verify(orderRepository).updateStatus(order);
     }
 
+    @Test
+    void fulfillOrder_WhenStockDeductionFails_DoesNotMarkOrderPaid() {
+        OrderRepository orderRepository = mock(OrderRepository.class);
+        CustomerService customerService = mock(CustomerService.class);
+        CartService cartService = mock(CartService.class);
+        ProductService productService = mock(ProductService.class);
+        OrderService service = new OrderService(orderRepository, customerService, cartService, productService);
+
+        com.example.ecommerce.model.OrderItem item = com.example.ecommerce.model.OrderItem.builder()
+                .productId("product-1")
+                .quantity(2)
+                .build();
+        Order order = Order.builder()
+                .orderId("51")
+                .customerId("customer-1")
+                .orderStatus("PENDING_PAYMENT")
+                .items(List.of(item))
+                .build();
+
+        when(orderRepository.findById("51")).thenReturn(order);
+        doThrow(new IllegalStateException("Catalyst update failed"))
+                .when(productService).deductStock("product-1", 2);
+
+        assertThrows(IllegalStateException.class, () -> service.fulfillOrder("51"));
+        verify(orderRepository, never()).updateStatus(any());
+    }
+
     private OrderRequest request(String customerId) {
         OrderRequest request = new OrderRequest();
         request.setCustomerId(customerId);

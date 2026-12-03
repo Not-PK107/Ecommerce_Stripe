@@ -64,7 +64,7 @@ Catalyst Shop separates the storefront UI (`frontend/`) from the REST API (`back
 - **Java Development Kit (JDK)** `25` (configured in `backend/pom.xml`)
 - **Maven Wrapper** (`backend/mvnw` / `backend/mvnw.cmd`, Apache Maven `3.10.0`)
 - **Node.js** `20+` and **npm** (for `frontend/`)
-- **Stripe Account** (Test Mode secret key, publishable key, and optional Stripe CLI for local webhooks)
+- **Stripe Account** (Test Mode secret key, and optional Stripe CLI for local webhooks)
 - **Zoho Catalyst Project** with the required DataStore tables (or `APP_CATALYST_ENABLED=false` for local in-memory product/cart fallback)
 - **Zoho Catalyst CLI** (for deploying `backend/` to AppSail and `frontend/` to Slate)
 
@@ -199,8 +199,8 @@ npm run preview
 | **Products** | `GET /api/products`, `GET /api/products/{id}`, `POST /api/products`, `PUT /api/products/{id}`, `DELETE /api/products/{id}` | List, inspect, create, update, and soft-delete products |
 | **Customers** | `POST /api/customers`, `POST /api/customers/login`, `GET /api/customers`, `GET /api/customers/{customerId}`, `PUT /api/customers/{customerId}`, `DELETE /api/customers/{customerId}` | Register, log in by email, list, update, and delete customers |
 | **Cart** | `GET /api/cart/{customerId}`, `POST /api/cart/{customerId}/items`, `PUT /api/cart/{customerId}/items/{productId}`, `DELETE /api/cart/{customerId}/items/{productId}` | Retrieve, add, update quantity, and remove cart items |
-| **Orders** | `POST /api/orders/{customerId}`, `GET /api/orders/{orderId}`, `GET /api/orders/customer/{customerId}`, `PUT /api/orders/{orderId}/cancel`, `POST /api/orders/{orderId}/fulfill` | Create, view, cancel pending orders, and fulfill orders |
-| **Payments** | `POST /api/payments/checkout/{orderId}`, `POST/GET /api/payments/confirm/{orderId}`, `POST /api/payments/webhook`, `GET /api/payments/success`, `GET /api/payments/cancel` | Create Stripe Checkout sessions, confirm payments, and handle webhooks |
+| **Orders** | `POST /api/orders/{customerId}`, `GET /api/orders/{orderId}`, `GET /api/orders/customer/{customerId}`, `PUT /api/orders/{orderId}/cancel` | Create, view, and cancel pending orders |
+| **Payments** | `POST /api/payments/checkout/{orderId}`, `POST /api/payments/confirm/{orderId}`, `POST /api/payments/webhook` | Create Stripe Checkout sessions, confirm payments, and handle webhooks |
 
 ### Project Structure
 
@@ -260,7 +260,7 @@ Ecommerce_Stripe/
   - `Payment`: `orderId`, `stripeSessionId`, `stripePaymentIntentId`, `amount`, `currency`, `paymentStatus`
   - `StripeEvent`: `eventId`, `processedAt`
 - **Dual Catalyst Auth Modes (`CatalystConfig` & `CatalystRequestFilter`):** When deployed on Zoho Catalyst AppSail without OAuth refresh credentials (or with `ZOHO_CATALYST_AUTH_MODE=appsail`), `CatalystRequestFilter` initializes `CatalystSDK` per request from AppSail's `X-ZC-Admin-Cred-Type`, `X-ZC-Admin-Cred-Token`, and `X-ZC-ProjectId` headers. When running locally with `ZOHO_CATALYST_PROJECT_ID` and OAuth credentials set, `CatalystConfig` initializes `ZCProject` via `ZCAuth` (`ZCUserScope.ADMIN`).
-- **Spring Security & CORS (`SecurityConfig`):** `SecurityConfig` configures `CorsConfigurationSource` (`allowCredentials(true)`) allowing comma-separated origin patterns from `APP_CORS_ALLOWED_ORIGIN`, `APP_FRONTEND_URL`/`FRONTEND_URL`, and `http://localhost:2000`. It disables CSRF and permits all requests (`anyRequest().permitAll()`), so add endpoint access restrictions appropriate for your production exposure.
+- **Spring Security & CORS (`SecurityConfig`):** `SecurityConfig` configures `CorsConfigurationSource` (`allowCredentials(true)`) allowing comma-separated origin patterns from `APP_CORS_ALLOWED_ORIGIN` and `APP_FRONTEND_URL` (defaulting to `http://localhost:2000` when unset). It disables CSRF and permits all requests (`anyRequest().permitAll()`), so add endpoint access restrictions appropriate for your production exposure.
 
 ---
 
@@ -286,7 +286,7 @@ This repository is structured as **two independent applications** (`backend/` an
    - `ZOHO_CATALYST_AUTH_MODE=auto` (or `appsail` to use AppSail request headers)
    - `ZOHO_CATALYST_ENVIRONMENT=Production` (or `Development`)
    - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
-   - `APP_FRONTEND_URL` / `FRONTEND_URL` (set to your deployed frontend URL once Slate is deployed)
+   - `APP_FRONTEND_URL` (set to your deployed frontend URL once Slate is deployed)
 6. Deploy the backend AppSail service:
    ```bash
    catalyst deploy
@@ -311,9 +311,9 @@ This repository is structured as **two independent applications** (`backend/` an
 
 ### 3. Connect Frontend, Backend, and Stripe in Production
 
-1. **Update Stripe Redirect URLs on Backend:** Set `APP_FRONTEND_URL` (and `FRONTEND_URL`) in the AppSail backend environment variables to your deployed Slate frontend URL so Stripe Checkout redirects back to `https://<slate-domain>/?checkout=success&orderId=...`.
+1. **Update Stripe Redirect URLs on Backend:** Set `APP_FRONTEND_URL` in the AppSail backend environment variables to your deployed Slate frontend URL so Stripe Checkout redirects back to `https://<slate-domain>/?checkout=success&orderId=...`.
 2. **Configure Stripe Webhook Endpoint:** In the Stripe Dashboard, add a webhook endpoint pointing to `https://<appsail-domain>/api/payments/webhook` subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, and `checkout.session.async_payment_failed`, then update `STRIPE_WEBHOOK_SECRET` in AppSail.
-3. **Cross-Origin Requests (CORS):** Set `APP_CORS_ALLOWED_ORIGIN` (and `APP_FRONTEND_URL` / `FRONTEND_URL`) in AppSail environment variables to your deployed Slate frontend URL (comma-separated if multiple origins are needed) so `SecurityConfig.corsConfigurationSource()` allows browser requests with `credentials: "include"`.
+3. **Cross-Origin Requests (CORS):** Set `APP_CORS_ALLOWED_ORIGIN` and `APP_FRONTEND_URL` in AppSail environment variables to your deployed Slate frontend URL (comma-separated if multiple origins are needed) so `SecurityConfig.corsConfigurationSource()` allows browser requests with `credentials: "include"`.
 
 **Important:** Keep Stripe keys, Catalyst credentials, and `.env` files out of version control. Only `backend/.env.example` and `frontend/.env.example` should be committed.
 
@@ -326,7 +326,7 @@ This repository is structured as **two independent applications** (`backend/` an
 - **Frontend shows `"Could not connect to the shop API"`:**
   Verify `frontend/.env` (or Slate build env) sets `VITE_API_BASE_URL` to the running backend URL (`http://localhost:8080` locally, without a trailing slash) and rebuild/restart Vite (`npm run dev` or `npm run build`).
 - **CORS errors when frontend and backend are on different origins:**
-  Verify `APP_CORS_ALLOWED_ORIGIN` and `APP_FRONTEND_URL` / `FRONTEND_URL` in `backend/.env` (or AppSail environment variables) include your exact frontend origin (e.g. `http://localhost:2000` locally or `https://<slate-domain>` in production), and restart the Spring Boot backend after changing `SecurityConfig`.
+  Verify `APP_CORS_ALLOWED_ORIGIN` and `APP_FRONTEND_URL` in `backend/.env` (or AppSail environment variables) include your exact frontend origin (e.g. `http://localhost:2000` locally or `https://<slate-domain>` in production), and restart the Spring Boot backend after changing `SecurityConfig`.
 - **Catalyst errors on Customer, Order, or Payment endpoints:**
   Setting `APP_CATALYST_ENABLED=false` only enables in-memory fallbacks for `ProductRepository` and `CartRepository`. `CustomerRepository`, `OrderRepository`, and `PaymentRepository` always require `APP_CATALYST_ENABLED=true` with valid Catalyst DataStore tables and either OAuth credentials or AppSail request headers.
 - **Stripe webhook returns `400 Bad Request` (`Missing Stripe signature` / `Invalid Stripe signature`):**

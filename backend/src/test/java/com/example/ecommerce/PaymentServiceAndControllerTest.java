@@ -196,17 +196,6 @@ class PaymentServiceAndControllerTest {
     }
 
     @Test
-    void successAndCancelEndpoints_PreserveExistingResponses() throws Exception {
-        mockMvc.perform(get("/api/payments/success"))
-                .andExpect(status().isOk())
-                .andExpect(content().string("Successfully checked out"));
-
-        mockMvc.perform(get("/api/payments/cancel"))
-                .andExpect(status().isOk())
-                .andExpect(content().string("Payment Failed "));
-    }
-
-    @Test
     void webhook_WithValidSignedCheckoutCompletedEvent_FulfillsOrderAndMarksIdempotent() throws Exception {
         String payload = """
                 {

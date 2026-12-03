@@ -16,7 +16,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -93,14 +92,9 @@ public class OrderService {
                 .customerId(customerId)
                 .totalAmount(total)
                 .orderStatus(PENDING_PAYMENT)
-                .orderDate(Instant.now().toString())
+                .orderDate(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))
                 .items(items)
                 .build();
-        order.setOrderDate(
-                LocalDateTime.now().format(
-                        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-                )
-        );
         orderRepository.insertOrder(order);
         items.forEach(item -> item.setOrderId(order.getOrderId()));
 
@@ -148,15 +142,6 @@ public class OrderService {
         return toResponse(orderRepository.updateStatus(order));
     }
 
-    public OrderResponse updateStatus(String orderId, String newStatus) {
-        Order order = orderRepository.findById(orderId);
-        if (order == null) {
-            throw new ResourceNotFoundException("Order not found with id: " + orderId);
-        }
-        order.setOrderStatus(newStatus);
-        return toResponse(orderRepository.updateStatus(order));
-    }
-
     public synchronized OrderResponse fulfillOrder(String orderId) {
         Order order = orderRepository.findById(orderId);
         if (order == null) {
@@ -168,11 +153,7 @@ public class OrderService {
             if (items != null) {
                 for (OrderItem item : items) {
                     if (item.getProductId() != null && item.getQuantity() > 0) {
-                        try {
-                            productService.deductStock(item.getProductId(), item.getQuantity());
-                        } catch (Exception ex) {
-                            logger.error("Failed to deduct stock for product {}: {}", item.getProductId(), ex.getMessage(), ex);
-                        }
+                        productService.deductStock(item.getProductId(), item.getQuantity());
                     }
                 }
             }

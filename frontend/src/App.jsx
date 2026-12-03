@@ -184,25 +184,30 @@ function App() {
     const orderId = urlParams.get("orderId") || window.localStorage.getItem("catalyst-shop-pending-order");
 
     if (checkoutResult === "success") {
-      setNotice("Payment complete — updating inventory...");
-      setCart([]);
-      window.localStorage.removeItem("catalyst-shop-cart");
-      window.localStorage.removeItem("catalyst-shop-pending-order");
       window.history.replaceState({}, "", window.location.pathname);
 
+      if (!orderId) {
+        setNotice("Missing order reference for payment confirmation.");
+        setTimeout(() => setNotice(""), 4500);
+        return;
+      }
+
+      setNotice("Confirming your payment…");
       (async () => {
         try {
-          if (orderId) {
-            await apiRequest(`/api/payments/confirm/${encodeURIComponent(orderId)}`, {
-              method: "POST",
-            });
-          }
-        } catch (err) {
-          console.warn("Order confirmation notice:", err);
-        } finally {
+          await apiRequest(`/api/payments/confirm/${encodeURIComponent(orderId)}`, {
+            method: "POST",
+          });
+          setCart([]);
+          window.localStorage.removeItem("catalyst-shop-cart");
+          window.localStorage.removeItem("catalyst-shop-pending-order");
           await loadProducts();
           setNotice("Payment complete — thank you for your order!");
           setTimeout(() => setNotice(""), 3500);
+        } catch (err) {
+          await loadProducts();
+          setNotice(err.message || "Could not confirm payment. Please try refreshing.");
+          setTimeout(() => setNotice(""), 5000);
         }
       })();
     } else if (checkoutResult === "cancelled") {

@@ -7,7 +7,6 @@ import org.springframework.boot.test.context.SpringBootTest;
         "SERVER_PORT=0",
         "APP_CATALYST_ENABLED=false",
         "STRIPE_SECRET_KEY=sk_test_unit_placeholder",
-        "STRIPE_PUBLISHABLE_KEY=pk_test_unit_placeholder",
         "STRIPE_WEBHOOK_SECRET=whsec_test_unit_placeholder",
         "ZOHO_CATALYST_PROJECT_ID=test-catalyst-project-id",
         "ZOHO_CATALYST_PROJECT_KEY=test-catalyst-project-key",

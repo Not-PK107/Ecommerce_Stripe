@@ -31,23 +31,8 @@ public class PaymentController {
             return ResponseEntity.badRequest().body(ex.getMessage());
         }
     }
-    @GetMapping("/success")
-    public String success(){
-        return "Successfully checked out";
-    }
-
     @PostMapping("/confirm/{orderId}")
     public ResponseEntity<?> confirmPayment(@PathVariable String orderId) {
         return ResponseEntity.ok(paymentService.confirmPayment(orderId));
-    }
-
-    @GetMapping("/confirm/{orderId}")
-    public ResponseEntity<?> confirmPaymentGet(@PathVariable String orderId) {
-        return ResponseEntity.ok(paymentService.confirmPayment(orderId));
-    }
-
-    @GetMapping("/cancel")
-    public String cancel(){
-        return "Payment Failed ";
     }
 }

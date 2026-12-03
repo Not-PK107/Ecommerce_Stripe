@@ -60,7 +60,7 @@ public class SecurityConfig {
         List<String> origins = new ArrayList<>();
         addCommaSeparatedOrigins(origins, allowedOrigin);
         addCommaSeparatedOrigins(origins, frontendUrl);
-        if (!origins.contains("http://localhost:2000")) {
+        if (origins.isEmpty()) {
             origins.add("http://localhost:2000");
         }
         return origins;

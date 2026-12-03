@@ -48,9 +48,4 @@ public class OrderController {
     public ResponseEntity<OrderResponse> cancel(@PathVariable String orderId) {
         return ResponseEntity.ok(orderService.cancel(orderId));
     }
-
-    @PostMapping("/{orderId}/fulfill")
-    public ResponseEntity<OrderResponse> fulfill(@PathVariable String orderId) {
-        return ResponseEntity.ok(orderService.fulfillOrder(orderId));
-    }
 }
