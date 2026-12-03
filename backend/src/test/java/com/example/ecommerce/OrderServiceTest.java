@@ -3,6 +3,7 @@ package com.example.ecommerce;
 import com.example.ecommerce.dto.OrderRequest;
 import com.example.ecommerce.dto.OrderResponse;
 import com.example.ecommerce.exception.ConflictException;
+import com.example.ecommerce.exception.ResourceNotFoundException;
 import com.example.ecommerce.model.Cart;
 import com.example.ecommerce.model.CartItem;
 import com.example.ecommerce.model.Order;
@@ -185,6 +186,130 @@ class OrderServiceTest {
                 .when(productService).deductStock("product-1", 2);
 
         assertThrows(IllegalStateException.class, () -> service.fulfillOrder("51"));
+        verify(orderRepository, never()).updateStatus(any());
+    }
+
+    @Test
+    void createOrder_ValidatesCustomerMatchEmptyCartQuantityAndMissingPrice() {
+        OrderRepository orderRepository = mock(OrderRepository.class);
+        CustomerService customerService = mock(CustomerService.class);
+        CartService cartService = mock(CartService.class);
+        ProductService productService = mock(ProductService.class);
+        OrderService service = new OrderService(orderRepository, customerService, cartService, productService);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createOrder("cust-1", request("cust-2")));
+
+        when(cartService.getCart("cust-1")).thenReturn(new Cart("cust-1", new LinkedHashMap<>()));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createOrder("cust-1", request("cust-1")));
+
+        Cart zeroQtyCart = new Cart("cust-1", new LinkedHashMap<>());
+        zeroQtyCart.getItems().put("p-1", CartItem.builder().productId("p-1").quantity(0).build());
+        when(cartService.getCart("cust-1")).thenReturn(zeroQtyCart);
+        when(productService.getActiveProductOrThrow("p-1")).thenReturn(
+                Product.builder().productId("p-1").prodName("Item").prodPrice(BigDecimal.ONE).prodQuantity(5).build());
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createOrder("cust-1", request("cust-1")));
+
+        Cart missingPriceCart = new Cart("cust-1", new LinkedHashMap<>());
+        missingPriceCart.getItems().put("p-1", CartItem.builder().productId("p-1").quantity(1).build());
+        when(cartService.getCart("cust-1")).thenReturn(missingPriceCart);
+        when(productService.getActiveProductOrThrow("p-1")).thenReturn(
+                Product.builder().productId("p-1").prodName("Item").prodPrice(null).prodQuantity(5).build());
+        assertThrows(IllegalStateException.class,
+                () -> service.createOrder("cust-1", request("cust-1")));
+    }
+
+    @Test
+    void createOrder_WhenCompensationAlsoFails_AttachesSuppressedException() {
+        OrderRepository orderRepository = mock(OrderRepository.class);
+        CustomerService customerService = mock(CustomerService.class);
+        CartService cartService = mock(CartService.class);
+        ProductService productService = mock(ProductService.class);
+        OrderService service = new OrderService(orderRepository, customerService, cartService, productService);
+
+        Cart cart = new Cart("customer-1", new LinkedHashMap<>());
+        cart.getItems().put("product-1", CartItem.builder().productId("product-1").quantity(1).build());
+        when(cartService.getCart("customer-1")).thenReturn(cart);
+        when(productService.getActiveProductOrThrow("product-1")).thenReturn(
+                Product.builder().productId("product-1").prodName("Item")
+                        .prodPrice(BigDecimal.ONE).prodQuantity(5).build());
+        doAnswer(invocation -> {
+            Order order = invocation.getArgument(0);
+            order.setOrderId("51");
+            return order;
+        }).when(orderRepository).insertOrder(any(Order.class));
+        doThrow(new IllegalStateException("Item insert failed"))
+                .when(orderRepository).insertOrderItems(any());
+        doThrow(new IllegalStateException("Cleanup failed"))
+                .when(orderRepository).deleteOrderAndItems("51");
+
+        IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                () -> service.createOrder("customer-1", request("customer-1")));
+        assertEquals(1, thrown.getSuppressed().length);
+        assertEquals("Cleanup failed", thrown.getSuppressed()[0].getMessage());
+    }
+
+    @Test
+    void cancel_HandlesPendingMissingAndAlreadyPaidOrders() {
+        OrderRepository orderRepository = mock(OrderRepository.class);
+        OrderService service = new OrderService(
+                orderRepository, mock(CustomerService.class), mock(CartService.class), mock(ProductService.class));
+
+        when(orderRepository.findById("missing")).thenReturn(null);
+        assertThrows(ResourceNotFoundException.class, () -> service.cancel("missing"));
+
+        Order paidOrder = Order.builder().orderId("52").orderStatus("PAID").build();
+        when(orderRepository.findById("52")).thenReturn(paidOrder);
+        assertThrows(ConflictException.class, () -> service.cancel("52"));
+
+        Order pendingOrder = Order.builder().orderId("51").orderStatus("PENDING_PAYMENT").build();
+        when(orderRepository.findById("51")).thenReturn(pendingOrder);
+        when(orderRepository.updateStatus(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        OrderResponse cancelled = service.cancel("51");
+        assertEquals("CANCELLED", cancelled.getOrderStatus());
+    }
+
+    @Test
+    void fulfillOrder_IsIdempotentRejectsCancelledAndRestoresStockOnPartialFailure() {
+        OrderRepository orderRepository = mock(OrderRepository.class);
+        ProductService productService = mock(ProductService.class);
+        OrderService service = new OrderService(
+                orderRepository, mock(CustomerService.class), mock(CartService.class), productService);
+
+        when(orderRepository.findById("missing")).thenReturn(null);
+        assertThrows(ResourceNotFoundException.class, () -> service.fulfillOrder("missing"));
+
+        when(orderRepository.findById("cancelled")).thenReturn(
+                Order.builder().orderId("cancelled").orderStatus("CANCELLED").build());
+        assertThrows(ConflictException.class, () -> service.fulfillOrder("cancelled"));
+
+        when(orderRepository.findById("already-paid")).thenReturn(
+                Order.builder().orderId("already-paid").orderStatus("PAID").build());
+        assertEquals("PAID", service.fulfillOrder("already-paid").getOrderStatus());
+        verify(productService, never()).deductStock(any(), org.mockito.ArgumentMatchers.anyInt());
+
+        com.example.ecommerce.model.OrderItem item1 = com.example.ecommerce.model.OrderItem.builder()
+                .productId("prod-1").quantity(2).build();
+        com.example.ecommerce.model.OrderItem item2 = com.example.ecommerce.model.OrderItem.builder()
+                .productId("prod-2").quantity(3).build();
+        Order multiOrder = Order.builder()
+                .orderId("55")
+                .orderStatus("PENDING_PAYMENT")
+                .items(List.of(item1, item2))
+                .build();
+        when(orderRepository.findById("55")).thenReturn(multiOrder);
+        when(productService.getProductById("prod-1"))
+                .thenReturn(Product.builder().productId("prod-1").prodQuantity(10).build());
+        when(productService.getProductById("prod-2"))
+                .thenReturn(Product.builder().productId("prod-2").prodQuantity(5).build());
+        doThrow(new IllegalStateException("Second deduction failed"))
+                .when(productService).deductStock("prod-2", 3);
+
+        assertThrows(IllegalStateException.class, () -> service.fulfillOrder("55"));
+        verify(productService).restoreStock("prod-1", 2);
         verify(orderRepository, never()).updateStatus(any());
     }
 

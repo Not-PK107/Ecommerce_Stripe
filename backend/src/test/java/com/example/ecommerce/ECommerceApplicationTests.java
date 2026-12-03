@@ -4,15 +4,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest(properties = {
-        "SERVER_PORT=0",
-        "APP_CATALYST_ENABLED=false",
-        "STRIPE_SECRET_KEY=sk_test_unit_placeholder",
-        "STRIPE_WEBHOOK_SECRET=whsec_test_unit_placeholder",
-        "ZOHO_CATALYST_PROJECT_ID=test-catalyst-project-id",
-        "ZOHO_CATALYST_PROJECT_KEY=test-catalyst-project-key",
-        "ZOHO_CATALYST_CLIENT_ID=test-catalyst-client-id",
-        "ZOHO_CATALYST_CLIENT_SECRET=test-catalyst-client-secret",
-        "ZOHO_CATALYST_REFRESH_TOKEN=test-catalyst-refresh-token"
+        "server.port=0",
+        "app.catalyst.enabled=false",
+        "stripe.secret-key=sk_test_unit_placeholder",
+        "stripe.webhook-secret=whsec_test_unit_placeholder",
+        "zoho.catalyst.project-id=test-catalyst-project-id",
+        "zoho.catalyst.project-key=test-catalyst-project-key",
+        "zoho.catalyst.client-id=test-catalyst-client-id",
+        "zoho.catalyst.client-secret=test-catalyst-client-secret",
+        "zoho.catalyst.refresh-token=test-catalyst-refresh-token"
 })
 class ECommerceApplicationTests {
 

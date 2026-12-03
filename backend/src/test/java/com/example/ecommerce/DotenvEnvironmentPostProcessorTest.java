@@ -35,9 +35,9 @@ class DotenvEnvironmentPostProcessorTest {
                 APP_FRONTEND_URL=https://shop.example.com
                 APP_CATALYST_ENABLED=false
                 STRIPE_SECRET_KEY=sk_test_dotenv_value
-                STRIPE_PUBLISHABLE_KEY=pk_test_dotenv_value
                 STRIPE_WEBHOOK_SECRET=whsec_dotenv_value
                 ZOHO_ACCOUNTS_URL=https://accounts.zoho.com
+                ZOHO_CATALYST_AUTH_MODE=auto
                 ZOHO_CATALYST_PROJECT_ID=cat_proj_dotenv
                 ZOHO_CATALYST_PROJECT_KEY=cat_key_dotenv
                 ZOHO_CATALYST_PROJECT_DOMAIN=https://api.catalyst.zoho.com
@@ -60,11 +60,11 @@ class DotenvEnvironmentPostProcessorTest {
             assertEquals("https://shop.example.com", env.getProperty("app.frontend-url"));
             assertEquals("false", env.getProperty("app.catalyst.enabled"));
             assertEquals("sk_test_dotenv_value", env.getProperty("stripe.secret-key"));
-            assertEquals("pk_test_dotenv_value", env.getProperty("stripe.publishable-key"));
             assertEquals("whsec_dotenv_value", env.getProperty("stripe.webhook-secret"));
             assertNotNull(context.getBean(StripeClient.class));
 
             assertEquals("https://accounts.zoho.com", env.getProperty("zoho.accounts.base-url"));
+            assertEquals("auto", env.getProperty("zoho.catalyst.auth-mode"));
             assertEquals("cat_proj_dotenv", env.getProperty("zoho.catalyst.project-id"));
             assertEquals("cat_client_dotenv", env.getProperty("zoho.catalyst.client-id"));
             assertEquals("cat_secret_dotenv", env.getProperty("zoho.catalyst.client-secret"));
@@ -80,7 +80,6 @@ class DotenvEnvironmentPostProcessorTest {
                 SERVER_PORT=9999
                 APP_CATALYST_ENABLED=false
                 STRIPE_SECRET_KEY=sk_test_dotenv_value
-                STRIPE_PUBLISHABLE_KEY=pk_test_dotenv_value
                 """);
 
         SpringApplication app = new SpringApplication(ECommerceApplication.class);
@@ -105,7 +104,6 @@ class DotenvEnvironmentPostProcessorTest {
                 zoho.catalyst.client-secret=cat_secret_prop
                 zoho.catalyst.refresh-token=cat_refresh_prop
                 stripe.secret-key= sk_test_prop_value
-                stripe.publishable-key= pk_test_prop_value
                 stripe.webhook-secret=${STRIPE_WEBHOOK_SECRET:whsec_test_dummy}
                 """);
 
@@ -118,7 +116,6 @@ class DotenvEnvironmentPostProcessorTest {
         try (ConfigurableApplicationContext context = app.run()) {
             ConfigurableEnvironment env = context.getEnvironment();
             assertEquals("sk_test_prop_value", env.getProperty("stripe.secret-key"));
-            assertEquals("pk_test_prop_value", env.getProperty("stripe.publishable-key"));
             String webhookSecret = env.getProperty("stripe.webhook-secret");
             assertTrue(webhookSecret == null || webhookSecret.isEmpty(),
                     "Template placeholder line in .env should be skipped rather than exposing dummy secret");
@@ -131,7 +128,7 @@ class DotenvEnvironmentPostProcessorTest {
         Path envFile = tempDir.resolve(".env");
         Files.writeString(envFile, """
                 STRIPE_SECRET_KEY=sk_test_from_dotenv
-                ZOHO_CLIENT_ID=zoho_from_dotenv
+                ZOHO_CATALYST_CLIENT_ID=zoho_from_dotenv
                 """);
 
         StandardEnvironment env = new StandardEnvironment();
@@ -151,7 +148,7 @@ class DotenvEnvironmentPostProcessorTest {
                 .postProcessEnvironment(env, new SpringApplication(ECommerceApplication.class));
 
         assertEquals("sk_live_from_os_env", env.getProperty("STRIPE_SECRET_KEY"));
-        assertEquals("zoho_from_dotenv", env.getProperty("ZOHO_CLIENT_ID"));
+        assertEquals("zoho_from_dotenv", env.getProperty("ZOHO_CATALYST_CLIENT_ID"));
     }
 
     @Test

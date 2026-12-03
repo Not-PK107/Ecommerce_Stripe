@@ -8,4 +8,9 @@ export default defineConfig({
     port: 2000,
     strictPort: true,
   },
+  test: {
+    environment: "jsdom",
+    setupFiles: "./src/test/setup.js",
+    include: ["src/test/**/*.test.{js,jsx}"],
+  },
 });

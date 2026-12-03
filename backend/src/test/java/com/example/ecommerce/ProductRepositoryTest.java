@@ -165,4 +165,23 @@ class ProductRepositoryTest {
                 Boolean.FALSE.equals(fields.get("active"))));
         assertFalse(repository.deleteById("999"));
     }
+
+    @Test
+    void updateWithoutIdThrowsAndLocalDeleteSoftDeletes() {
+        ProductRepository localRepo = new ProductRepository(dataStore, false);
+        assertThrows(IllegalArgumentException.class,
+                () -> localRepo.update(Product.builder().prodName("No ID").build()));
+
+        Product saved = localRepo.save(Product.builder()
+                .prodName("Local Mug")
+                .prodDescription("Desc")
+                .prodPrice(new BigDecimal("50.00"))
+                .prodQuantity(4)
+                .prodImage("https://example.com/mug.jpg")
+                .prodCategory("Home")
+                .build());
+        assertTrue(localRepo.deleteById(saved.getProductId()));
+        assertNull(localRepo.findById(saved.getProductId()));
+        assertFalse(localRepo.deleteById("non-existent"));
+    }
 }

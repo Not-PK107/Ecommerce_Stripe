@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 @Repository
@@ -71,8 +72,11 @@ public class OrderRepository {
     }
 
     public List<Order> findByCustomerId(String customerId) {
+        if (customerId == null || customerId.isBlank()) {
+            return List.of();
+        }
         List<Order> orders = readOrders().stream()
-                .filter(order -> customerId.equals(order.getCustomerId()))
+                .filter(order -> Objects.equals(customerId, order.getCustomerId()))
                 .toList();
         if (orders.isEmpty()) {
             return orders;
@@ -96,7 +100,7 @@ public class OrderRepository {
         try {
             List<ZCRowObject> rows = dataStore.getAllRows(ORDER_ITEMS_TABLE);
             for (ZCRowObject row : rows) {
-                if (orderId.equals(CatalystDataStoreService.getString(row, "orderId"))) {
+                if (Objects.equals(orderId, CatalystDataStoreService.getString(row, "orderId"))) {
                     String rowId = CatalystDataStoreService.getString(row, "ROWID");
                     if (rowId == null || rowId.isBlank()) {
                         throw new IllegalStateException("Catalyst order item did not include ROWID during cleanup");

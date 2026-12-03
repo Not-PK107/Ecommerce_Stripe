@@ -212,6 +212,36 @@ class CatalystConfigAndDataStoreTest {
         assertEquals(1, service.executeQuery("SELECT * FROM Product").size());
     }
 
+    @Test
+    void dataStoreService_PaginationLoopGuardAndTypedGettersHandleEdgeCases() throws Exception {
+        ZCTable mockTable = mock(ZCTable.class);
+        ZCQL mockZcql = mock(ZCQL.class);
+        CatalystDataStoreService service = testableService(mockTable, mockZcql);
+
+        ZCRowObject row1 = ZCRowObject.getInstance();
+        row1.set("ROWID", 1L);
+        ZCRowPagedResponse stalledPage = new ZCRowPagedResponse();
+        stalledPage.setRows(List.of(row1));
+        stalledPage.setMoreRecordsAvailable(true);
+        stalledPage.setNextToken(null);
+        when(mockTable.getPagedRows(null, 200)).thenReturn(stalledPage);
+
+        List<ZCRowObject> rows = service.getAllRows("Product");
+        assertEquals(1, rows.size());
+
+        ZCRowObject edgeRow = ZCRowObject.getInstance();
+        edgeRow.set("decimalInt", "3.7");
+        edgeRow.set("wholeInt", "5.0");
+        edgeRow.set("blankBool", "   ");
+        edgeRow.set("falseBool", "false");
+
+        assertThrows(ArithmeticException.class,
+                () -> CatalystDataStoreService.getInt(edgeRow, "decimalInt", 0));
+        assertEquals(5, CatalystDataStoreService.getInt(edgeRow, "wholeInt", 0));
+        assertTrue(CatalystDataStoreService.getBoolean(edgeRow, "blankBool", true));
+        assertEquals(false, CatalystDataStoreService.getBoolean(edgeRow, "falseBool", true));
+    }
+
     private static CatalystDataStoreService testableService(ZCTable mockTable, ZCQL mockZcql) {
         @SuppressWarnings("unchecked")
         ObjectProvider<ZCProject> provider = mock(ObjectProvider.class);

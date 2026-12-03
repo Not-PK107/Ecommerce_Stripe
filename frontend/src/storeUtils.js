@@ -1,0 +1,227 @@
+const MACBOOK_IMAGE = "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=800&q=80";
+const SAMSUNG_IMAGE = "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=800&q=80";
+const RAM_IMAGE = "https://images.unsplash.com/photo-1562976540-1502c2145186?auto=format&fit=crop&w=800&q=80";
+const IPHONE_IMAGE = "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80";
+
+export const PRODUCT_IMAGE_MAP = {
+  "89157000000053001": SAMSUNG_IMAGE,
+  "89157000000083004": MACBOOK_IMAGE,
+  "89157000000083005": RAM_IMAGE,
+  "89157000000114003": IPHONE_IMAGE,
+};
+
+export function getProductImage(product) {
+  const id = product?.productId ? String(product.productId).trim() : "";
+  const name = (product?.prodName || "").toLowerCase();
+
+  if (id && PRODUCT_IMAGE_MAP[id]) {
+    return PRODUCT_IMAGE_MAP[id];
+  }
+
+  if (product?.prodImage && product.prodImage.trim().startsWith("http") && !product.prodImage.includes("google.com/search")) {
+    return product.prodImage.trim();
+  }
+
+  if (name.includes("iphone") || name.includes("16 pro") || name.includes("16 pro max")) {
+    return IPHONE_IMAGE;
+  }
+
+  if ((name.includes("macbook") || name.includes("m1") || name.includes("apple") || name.includes("mac") || name.includes("laptop")) && !name.includes("iphone")) {
+    return MACBOOK_IMAGE;
+  }
+
+  if (name.includes("s24") || name.includes("samsung") || name.includes("galaxy") || name.includes("ultra")) {
+    return SAMSUNG_IMAGE;
+  }
+
+  if (/\bram\b/.test(name) || name.includes("ddr4") || /\bddr\b/.test(name) || name.includes("memory")) {
+    return RAM_IMAGE;
+  }
+
+  return "";
+}
+
+export function isValidEmail(email) {
+  if (!email || typeof email !== "string") return false;
+  const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+  return emailRegex.test(email.trim());
+}
+
+export function isValidName(name) {
+  if (!name || typeof name !== "string") return false;
+  const trimmed = name.trim();
+  return trimmed.length >= 2 && !/\d/.test(trimmed) && /^[a-zA-Z\s.'-]+$/.test(trimmed);
+}
+
+export function isValidPhone(phone) {
+  if (!phone || typeof phone !== "string") return false;
+  return /^\d{10}$/.test(phone.trim());
+}
+
+export function getSavedCart(storage = globalThis.window?.localStorage) {
+  try {
+    const saved = JSON.parse(storage?.getItem("catalyst-shop-cart") || "[]");
+    return Array.isArray(saved)
+      ? saved.filter((item) => item && typeof item.productId === "string" && Number.isInteger(item.quantity) && item.quantity > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function getSavedCheckoutDetails(storage = globalThis.window?.localStorage) {
+  try {
+    const saved = JSON.parse(storage?.getItem("catalyst-shop-checkout-details") || "null");
+    if (!saved || typeof saved !== "object") {
+      return { customerName: "", email: "", phone: "", address: "" };
+    }
+    return {
+      customerName: typeof saved.customerName === "string" ? saved.customerName : "",
+      email: typeof saved.email === "string" ? saved.email : "",
+      phone: typeof saved.phone === "string" ? saved.phone : "",
+      address: typeof saved.address === "string" ? saved.address : "",
+    };
+  } catch {
+    return { customerName: "", email: "", phone: "", address: "" };
+  }
+}
+
+export function addItemToCart(currentCart, product) {
+  if (!product || product.prodQuantity <= 0) {
+    return { cart: currentCart, status: "out_of_stock" };
+  }
+  const existing = currentCart.find((item) => item.productId === product.productId);
+  if (existing && existing.quantity >= product.prodQuantity) {
+    return { cart: currentCart, status: "stock_limit" };
+  }
+
+  const nextCart = existing
+    ? currentCart.map((item) =>
+        item.productId === product.productId ? { ...item, quantity: item.quantity + 1 } : item,
+      )
+    : [...currentCart, { ...product, prodImage: getProductImage(product), quantity: 1 }];
+  return { cart: nextCart, status: "added" };
+}
+
+export function updateCartItemQuantity(currentCart, products, productId, amount) {
+  const item = currentCart.find((entry) => entry.productId === productId);
+  if (!item) return currentCart;
+
+  const product = products.find((entry) => entry.productId === productId);
+  const maxAllowed =
+    product && typeof product.prodQuantity === "number"
+      ? Math.max(0, product.prodQuantity)
+      : item.quantity;
+  const targetQty = Math.min(item.quantity + amount, maxAllowed);
+
+  if (targetQty <= 0) {
+    return currentCart.filter((entry) => entry.productId !== productId);
+  }
+
+  return currentCart.map((entry) =>
+    entry.productId === productId ? { ...entry, quantity: targetQty } : entry,
+  );
+}
+
+export async function syncCustomerCart(customerId, cart, requestFn) {
+  const serverCart = await requestFn(`/api/cart/${encodeURIComponent(customerId)}`);
+  const serverItems = serverCart?.items || {};
+  const desiredIds = new Set(cart.map((item) => item.productId));
+
+  await Promise.all(
+    Object.keys(serverItems)
+      .filter((productId) => !desiredIds.has(productId))
+      .map((productId) =>
+        requestFn(
+          `/api/cart/${encodeURIComponent(customerId)}/items/${encodeURIComponent(productId)}`,
+          { method: "DELETE" },
+        ),
+      ),
+  );
+
+  for (const item of cart) {
+    const itemUrl = `/api/cart/${encodeURIComponent(customerId)}/items/${encodeURIComponent(item.productId)}`;
+    if (serverItems[item.productId]) {
+      await requestFn(itemUrl, {
+        method: "PUT",
+        body: JSON.stringify({ quantity: item.quantity }),
+      });
+    } else {
+      await requestFn(`/api/cart/${encodeURIComponent(customerId)}/items`, {
+        method: "POST",
+        body: JSON.stringify({ productId: item.productId, quantity: item.quantity }),
+      });
+    }
+  }
+}
+
+export async function resolveCheckoutCustomer(details, requestFn) {
+  try {
+    return await requestFn("/api/customers", {
+      method: "POST",
+      body: JSON.stringify(details),
+    });
+  } catch (err) {
+    if (err.status !== 409) {
+      throw err;
+    }
+    const existing = await requestFn("/api/customers/login", {
+      method: "POST",
+      body: JSON.stringify({ email: details.email }),
+    });
+    return requestFn(`/api/customers/${encodeURIComponent(existing.customerId)}`, {
+      method: "PUT",
+      body: JSON.stringify(details),
+    });
+  }
+}
+
+export async function processCheckoutReturn({
+  search,
+  pathname,
+  storage,
+  history,
+  requestFn,
+  onCartCleared,
+  onProductsReload,
+  onNotice,
+}) {
+  const urlParams = new URLSearchParams(search || "");
+  const checkoutResult = urlParams.get("checkout");
+  const orderId = urlParams.get("orderId") || storage?.getItem("catalyst-shop-pending-order");
+
+  if (checkoutResult === "success") {
+    if (!orderId) {
+      history?.replaceState({}, "", pathname);
+      onNotice("Missing order reference for payment confirmation.", 4500);
+      return "missing_order";
+    }
+
+    onNotice("Confirming your payment…", 0);
+    try {
+      await requestFn(`/api/payments/confirm/${encodeURIComponent(orderId)}`, {
+        method: "POST",
+      });
+      onCartCleared();
+      storage?.removeItem("catalyst-shop-cart");
+      storage?.removeItem("catalyst-shop-pending-order");
+      history?.replaceState({}, "", pathname);
+      await onProductsReload();
+      onNotice("Payment complete — thank you for your order!", 3500);
+      return "confirmed";
+    } catch (err) {
+      await onProductsReload();
+      onNotice(err.message || "Could not confirm payment. Please try refreshing.", 5000);
+      return "failed";
+    }
+  }
+
+  if (checkoutResult === "cancelled") {
+    onNotice("Checkout was cancelled. Your basket is still here.", 0);
+    storage?.removeItem("catalyst-shop-pending-order");
+    history?.replaceState({}, "", pathname);
+    return "cancelled";
+  }
+
+  return "none";
+}

@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiRequest } from "./api.js";
+import {
+  addItemToCart,
+  getProductImage,
+  getSavedCart,
+  getSavedCheckoutDetails,
+  isValidEmail,
+  isValidName,
+  processCheckoutReturn,
+  resolveCheckoutCustomer as resolveCheckoutCustomerRequest,
+  syncCustomerCart,
+  updateCartItemQuantity,
+} from "./storeUtils.js";
 
 const money = (amount) =>
   new Intl.NumberFormat("en-IN", {
@@ -7,102 +19,6 @@ const money = (amount) =>
     currency: "INR",
     maximumFractionDigits: 2,
   }).format(Number(amount) || 0);
-
-const MACBOOK_IMAGE = "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=800&q=80";
-const SAMSUNG_IMAGE = "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=800&q=80";
-const RAM_IMAGE = "https://images.unsplash.com/photo-1562976540-1502c2145186?auto=format&fit=crop&w=800&q=80";
-const IPHONE_IMAGE = "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80";
-
-const PRODUCT_IMAGE_MAP = {
-  "89157000000053001": SAMSUNG_IMAGE, // Samsung Galaxy S24 Ultra
-  "89157000000083004": MACBOOK_IMAGE, // MacBook Pro M1 Pro
-  "89157000000083005": RAM_IMAGE,     // DDR4 RAM
-  "89157000000114003": IPHONE_IMAGE,  // iPhone 16 Pro Max
-};
-
-function getProductImage(product) {
-  const id = product?.productId ? String(product.productId).trim() : "";
-  const name = (product?.prodName || "").toLowerCase();
-
-  // 1. Direct ROWID match
-  if (id && PRODUCT_IMAGE_MAP[id]) {
-    return PRODUCT_IMAGE_MAP[id];
-  }
-
-  // 2. Existing valid HTTP product image (if direct image URL from datastore)
-  if (product?.prodImage && product.prodImage.trim().startsWith("http") && !product.prodImage.includes("google.com/search")) {
-    return product.prodImage.trim();
-  }
-
-  // 3. Name-based match for iPhone
-  if (name.includes("iphone") || name.includes("16 pro") || name.includes("16 pro max")) {
-    return IPHONE_IMAGE;
-  }
-
-  // 4. Name-based match for MacBook / Apple M1
-  if ((name.includes("macbook") || name.includes("m1") || name.includes("apple") || name.includes("mac") || name.includes("laptop")) && !name.includes("iphone")) {
-    return MACBOOK_IMAGE;
-  }
-
-  // 5. Name-based match for Samsung S24
-  if (name.includes("s24") || name.includes("samsung") || name.includes("galaxy") || name.includes("ultra")) {
-    return SAMSUNG_IMAGE;
-  }
-
-  // 6. Name-based match for RAM / DDR4
-  if (name.includes("ram") || name.includes("ddr4") || name.includes("ddr") || name.includes("memory")) {
-    return RAM_IMAGE;
-  }
-
-  return "";
-}
-
-function isValidEmail(email) {
-  if (!email || typeof email !== "string") return false;
-  const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
-  return emailRegex.test(email.trim());
-}
-
-function isValidName(name) {
-  if (!name || typeof name !== "string") return false;
-  const trimmed = name.trim();
-  // Name must not contain numbers and can only contain letters, spaces, hyphens, periods, apostrophes
-  return trimmed.length >= 2 && !/\d/.test(trimmed) && /^[a-zA-Z\s.'-]+$/.test(trimmed);
-}
-
-function isValidPhone(phone) {
-  if (!phone || typeof phone !== "string") return false;
-  // Must only contain numbers and be exactly 10 digits
-  return /^\d{10}$/.test(phone.trim());
-}
-
-function getSavedCart() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem("catalyst-shop-cart") || "[]");
-    return Array.isArray(saved)
-      ? saved.filter((item) => item && typeof item.productId === "string" && Number.isInteger(item.quantity) && item.quantity > 0)
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-function getSavedCheckoutDetails() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem("catalyst-shop-checkout-details") || "null");
-    if (!saved || typeof saved !== "object") {
-      return { customerName: "", email: "", phone: "", address: "" };
-    }
-    return {
-      customerName: typeof saved.customerName === "string" ? saved.customerName : "",
-      email: typeof saved.email === "string" ? saved.email : "",
-      phone: typeof saved.phone === "string" ? saved.phone : "",
-      address: typeof saved.address === "string" ? saved.address : "",
-    };
-  } catch {
-    return { customerName: "", email: "", phone: "", address: "" };
-  }
-}
 
 function Icon({ name, size = 20 }) {
   const paths = {
@@ -179,42 +95,21 @@ function App() {
   useEffect(() => {
     loadProducts();
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const checkoutResult = urlParams.get("checkout");
-    const orderId = urlParams.get("orderId") || window.localStorage.getItem("catalyst-shop-pending-order");
-
-    if (checkoutResult === "success") {
-      window.history.replaceState({}, "", window.location.pathname);
-
-      if (!orderId) {
-        setNotice("Missing order reference for payment confirmation.");
-        setTimeout(() => setNotice(""), 4500);
-        return;
-      }
-
-      setNotice("Confirming your payment…");
-      (async () => {
-        try {
-          await apiRequest(`/api/payments/confirm/${encodeURIComponent(orderId)}`, {
-            method: "POST",
-          });
-          setCart([]);
-          window.localStorage.removeItem("catalyst-shop-cart");
-          window.localStorage.removeItem("catalyst-shop-pending-order");
-          await loadProducts();
-          setNotice("Payment complete — thank you for your order!");
-          setTimeout(() => setNotice(""), 3500);
-        } catch (err) {
-          await loadProducts();
-          setNotice(err.message || "Could not confirm payment. Please try refreshing.");
-          setTimeout(() => setNotice(""), 5000);
+    processCheckoutReturn({
+      search: window.location.search,
+      pathname: window.location.pathname,
+      storage: window.localStorage,
+      history: window.history,
+      requestFn: apiRequest,
+      onCartCleared: () => setCart([]),
+      onProductsReload: loadProducts,
+      onNotice: (message, durationMs) => {
+        setNotice(message);
+        if (durationMs > 0) {
+          setTimeout(() => setNotice(""), durationMs);
         }
-      })();
-    } else if (checkoutResult === "cancelled") {
-      setNotice("Checkout was cancelled. Your basket is still here.");
-      window.localStorage.removeItem("catalyst-shop-pending-order");
-      window.history.replaceState({}, "", window.location.pathname);
-    }
+      },
+    });
   }, []);
 
   // Sync cart to local storage for quick reload
@@ -247,43 +142,21 @@ function App() {
   );
 
   function addToCart(product) {
-    if (product.prodQuantity <= 0) return;
-    const existing = cart.find((item) => item.productId === product.productId);
-    if (existing && existing.quantity >= product.prodQuantity) {
+    const result = addItemToCart(cart, product);
+    if (result.status === "out_of_stock") return;
+    if (result.status === "stock_limit") {
       setNotice("You’ve reached the available stock for this item.");
       setTimeout(() => setNotice(""), 2600);
       return;
     }
 
-    setCart((current) => {
-      const currentItem = current.find((item) => item.productId === product.productId);
-      if (currentItem) {
-        return current.map((item) =>
-          item.productId === product.productId ? { ...item, quantity: item.quantity + 1 } : item,
-        );
-      }
-      return [...current, { ...product, prodImage: getProductImage(product), quantity: 1 }];
-    });
+    setCart(result.cart);
     setNotice(`${product.prodName} added to your bag.`);
     setTimeout(() => setNotice(""), 2600);
   }
 
   function changeQuantity(productId, amount) {
-    const item = cart.find((entry) => entry.productId === productId);
-    if (!item) return;
-    const product = products.find((entry) => entry.productId === productId);
-    const newQty = Math.min(item.quantity + amount, product?.prodQuantity ?? item.quantity);
-
-    if (newQty <= 0) {
-      removeFromCart(productId);
-      return;
-    }
-
-    setCart((current) =>
-      current.map((entry) =>
-        entry.productId === productId ? { ...entry, quantity: newQty } : entry,
-      ),
-    );
+    setCart((current) => updateCartItemQuantity(current, products, productId, amount));
   }
 
   function removeFromCart(productId) {
@@ -293,56 +166,11 @@ function App() {
 
   // Synchronize entire cart to backend prior to order placement
   async function syncCart(customerId) {
-    const serverCart = await apiRequest(`/api/cart/${encodeURIComponent(customerId)}`);
-    const serverItems = serverCart?.items || {};
-    const desiredIds = new Set(cart.map((item) => item.productId));
-
-    await Promise.all(
-      Object.keys(serverItems)
-        .filter((productId) => !desiredIds.has(productId))
-        .map((productId) =>
-          apiRequest(
-            `/api/cart/${encodeURIComponent(customerId)}/items/${encodeURIComponent(productId)}`,
-            { method: "DELETE" },
-          ),
-        ),
-    );
-
-    for (const item of cart) {
-      const itemUrl = `/api/cart/${encodeURIComponent(customerId)}/items/${encodeURIComponent(item.productId)}`;
-      if (serverItems[item.productId]) {
-        await apiRequest(itemUrl, {
-          method: "PUT",
-          body: JSON.stringify({ quantity: item.quantity }),
-        });
-      } else {
-        await apiRequest(`/api/cart/${encodeURIComponent(customerId)}/items`, {
-          method: "POST",
-          body: JSON.stringify({ productId: item.productId, quantity: item.quantity }),
-        });
-      }
-    }
+    await syncCustomerCart(customerId, cart, apiRequest);
   }
 
   async function resolveCheckoutCustomer(details) {
-    try {
-      return await apiRequest("/api/customers", {
-        method: "POST",
-        body: JSON.stringify(details),
-      });
-    } catch (err) {
-      if (err.status !== 409) {
-        throw err;
-      }
-      const existing = await apiRequest("/api/customers/login", {
-        method: "POST",
-        body: JSON.stringify({ email: details.email }),
-      });
-      return apiRequest(`/api/customers/${encodeURIComponent(existing.customerId)}`, {
-        method: "PUT",
-        body: JSON.stringify(details),
-      });
-    }
+    return resolveCheckoutCustomerRequest(details, apiRequest);
   }
 
   async function placeOrder(event) {
@@ -361,7 +189,7 @@ function App() {
       return;
     }
     if (!isValidName(cleanName)) {
-      setCheckoutError("Name can only contain letters, spaces, and hyphens.");
+      setCheckoutError("Name can only contain letters, spaces, periods, apostrophes, and hyphens.");
       return;
     }
     if (!cleanEmail) {

@@ -21,6 +21,7 @@ public class Product {
 
     @NotNull(message = "Price is required")
     @Positive(message = "Price must be greater than zero")
+    @Digits(integer = 12, fraction = 2, message = "Price can have at most 2 decimal places")
     private BigDecimal prodPrice;
 
     @PositiveOrZero(message = "Quantity cannot be negative")

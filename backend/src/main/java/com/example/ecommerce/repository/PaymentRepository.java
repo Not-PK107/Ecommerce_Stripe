@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -55,14 +56,20 @@ public class PaymentRepository {
     }
 
     public Optional<Payment> findByOrderId(String orderId) {
+        if (orderId == null || orderId.isBlank()) {
+            return Optional.empty();
+        }
         return findAll().stream()
-                .filter(payment -> orderId.equals(payment.getOrderId()))
+                .filter(payment -> Objects.equals(orderId, payment.getOrderId()))
                 .findFirst();
     }
 
     public Optional<Payment> findByStripeSessionId(String stripeSessionId) {
+        if (stripeSessionId == null || stripeSessionId.isBlank()) {
+            return Optional.empty();
+        }
         return findAll().stream()
-                .filter(payment -> stripeSessionId.equals(payment.getStripeSessionId()))
+                .filter(payment -> Objects.equals(stripeSessionId, payment.getStripeSessionId()))
                 .findFirst();
     }
 
@@ -80,13 +87,16 @@ public class PaymentRepository {
     }
 
     public boolean isEventProcessed(String eventId) {
+        if (eventId == null || eventId.isBlank()) {
+            return false;
+        }
         if (inMemoryProcessedEvents.contains(eventId)) {
             return true;
         }
         try {
             List<ZCRowObject> rows = dataStore.getAllRows(EVENT_TABLE);
             for (ZCRowObject row : rows) {
-                if (eventId.equals(CatalystDataStoreService.getString(row, "eventId"))) {
+                if (Objects.equals(eventId, CatalystDataStoreService.getString(row, "eventId"))) {
                     return true;
                 }
             }

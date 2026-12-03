@@ -48,6 +48,9 @@ public class CartService {
         Map<String, CartItem> items = cart.getItems();
 
         int requestedQuantity = request.getQuantity();
+        if (requestedQuantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be greater than zero");
+        }
 
         CartItem item = items.get(product.getProductId());
 
@@ -55,7 +58,7 @@ public class CartService {
                 ? 0
                 : item.getQuantity();
 
-        if (currentQuantity + requestedQuantity
+        if ((long) currentQuantity + requestedQuantity
                 > product.getProdQuantity()) {
 
             throw new IllegalArgumentException(
@@ -97,7 +100,7 @@ public class CartService {
 
         Cart cart = cartRepository.findByCustomerId(customerId);
 
-        if (cart == null) {
+        if (cart == null || cart.getItems() == null || cart.getItems().isEmpty()) {
             throw new ResourceNotFoundException(
                     "Cart not found for customer: " + customerId
             );
@@ -115,6 +118,9 @@ public class CartService {
                 productService.getActiveProductOrThrow(productId);
 
         int updatedQuantity = request.getQuantity();
+        if (updatedQuantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be greater than zero");
+        }
 
         if (updatedQuantity > product.getProdQuantity()) {
             throw new IllegalArgumentException(

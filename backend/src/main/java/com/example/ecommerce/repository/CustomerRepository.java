@@ -86,8 +86,13 @@ public class CustomerRepository {
     }
 
     public boolean existsByEmail(String email, String excludedCustomerId) {
+        if (email == null || email.isBlank()) {
+            return false;
+        }
+        String normalized = email.trim().toLowerCase(Locale.ROOT);
         return findAll().stream()
-                .anyMatch(customer -> email.equalsIgnoreCase(customer.getEmail())
+                .anyMatch(customer -> customer.getEmail() != null
+                        && normalized.equalsIgnoreCase(customer.getEmail().trim())
                         && !Objects.equals(customer.getCustomerId(), excludedCustomerId));
     }
 

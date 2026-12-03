@@ -82,6 +82,13 @@ class CustomerRepositoryTest {
 
         assertTrue(repository.existsByEmail("CUSTOMER@example.com", null));
         assertFalse(repository.existsByEmail("CUSTOMER@example.com", "123"));
+        assertFalse(repository.existsByEmail("   ", null));
+
+        ZCRowObject paddedRow = ZCRowObject.getInstance();
+        paddedRow.set("ROWID", 124L);
+        paddedRow.set("email", "  padded@example.com ");
+        when(dataStore.getAllRows("Customer")).thenReturn(List.of(paddedRow));
+        assertTrue(repository.existsByEmail(" PADDED@example.com ", null));
     }
 
     @Test

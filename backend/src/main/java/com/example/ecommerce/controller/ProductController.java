@@ -29,6 +29,7 @@ public class ProductController {
 
     @PostMapping
     public ResponseEntity<Product> addProduct(@Valid @RequestBody Product product) {
+        product.setProductId(null);
         Product savedProduct = productService.addProduct(product);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedProduct);
     }

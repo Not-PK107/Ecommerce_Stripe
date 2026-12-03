@@ -47,11 +47,17 @@ public class CatalystDataStoreService {
             String nextToken = null;
             ZCRowPagedResponse page;
             do {
+                String previousToken = nextToken;
                 page = table.getPagedRows(nextToken, DEFAULT_PAGE_SIZE);
                 if (page != null && page.getRows() != null) {
                     allRows.addAll(page.getRows());
                 }
                 nextToken = page != null ? page.getNextToken() : null;
+                if (page != null && page.moreRecordsAvailable()
+                        && (nextToken == null || nextToken.isBlank() || nextToken.equals(previousToken))) {
+                    logger.warn("Stopping pagination for Catalyst table '{}' because nextToken did not advance", tableName);
+                    break;
+                }
             } while (page != null && page.moreRecordsAvailable());
             return allRows;
         } catch (Exception ex) {
@@ -338,7 +344,7 @@ public class CatalystDataStoreService {
         if (str.isEmpty()) {
             return defaultValue;
         }
-        return new BigDecimal(str).intValue();
+        return new BigDecimal(str).intValueExact();
     }
 
     public static boolean getBoolean(ZCRowObject row, String field, boolean defaultValue) {
@@ -352,6 +358,10 @@ public class CatalystDataStoreService {
         if (value instanceof Boolean bool) {
             return bool;
         }
-        return Boolean.parseBoolean(String.valueOf(value).trim());
+        String str = String.valueOf(value).trim();
+        if (str.isEmpty()) {
+            return defaultValue;
+        }
+        return Boolean.parseBoolean(str);
     }
 }

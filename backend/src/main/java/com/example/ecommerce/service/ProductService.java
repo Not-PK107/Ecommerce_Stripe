@@ -48,10 +48,22 @@ public class ProductService {
     }
 
     public synchronized Product deductStock(String productId, int quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Quantity to deduct must be greater than zero");
+        }
         Product existing = getActiveProductOrThrow(productId);
         int currentQty = existing.getProdQuantity();
         int newQty = Math.max(0, currentQty - quantity);
         existing.setProdQuantity(newQty);
+        return productRepository.update(existing);
+    }
+
+    public synchronized Product restoreStock(String productId, int quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Quantity to restore must be greater than zero");
+        }
+        Product existing = getActiveProductOrThrow(productId);
+        existing.setProdQuantity(Math.addExact(existing.getProdQuantity(), quantity));
         return productRepository.update(existing);
     }
 

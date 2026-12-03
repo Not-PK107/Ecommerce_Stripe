@@ -19,8 +19,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class OrderService {
@@ -33,6 +35,7 @@ public class OrderService {
     private final CustomerService customerService;
     private final CartService cartService;
     private final ProductService productService;
+    private final ConcurrentHashMap<String, Object> customerOrderLocks = new ConcurrentHashMap<>();
 
     public OrderService(
             OrderRepository orderRepository,
@@ -46,36 +49,52 @@ public class OrderService {
     }
 
     public OrderResponse createOrder(String customerId, OrderRequest request) {
-        if (!customerId.equals(request.getCustomerId())) {
+        if (customerId == null || customerId.isBlank() || request == null || !customerId.equals(request.getCustomerId())) {
             throw new IllegalArgumentException("Request customerId must match the customerId in the URL");
         }
+        Object lock = customerOrderLocks.computeIfAbsent(customerId, key -> new Object());
+        synchronized (lock) {
+            return createOrderInternal(customerId);
+        }
+    }
+
+    private OrderResponse createOrderInternal(String customerId) {
         customerService.getCustomerOrThrow(customerId);
 
         Cart cart = cartService.getCart(customerId);
-        if (cart.getItems() == null || cart.getItems().isEmpty()) {
+        if (cart == null || cart.getItems() == null || cart.getItems().isEmpty()) {
             throw new IllegalArgumentException("Cannot create an order from an empty cart");
         }
 
         List<OrderItem> items = new ArrayList<>();
+        Map<String, Integer> requestedByProduct = new LinkedHashMap<>();
+        Map<String, Product> loadedProducts = new LinkedHashMap<>();
         BigDecimal total = BigDecimal.ZERO;
         for (Map.Entry<String, CartItem> entry : cart.getItems().entrySet()) {
             CartItem cartItem = entry.getValue();
+            if (cartItem == null) {
+                continue;
+            }
             String productId = cartItem.getProductId() == null
                     ? entry.getKey()
                     : cartItem.getProductId();
-            Product product = productService.getActiveProductOrThrow(productId);
+            Product product = loadedProducts.computeIfAbsent(
+                    productId, productService::getActiveProductOrThrow);
             int quantity = cartItem.getQuantity();
             if (quantity <= 0) {
                 throw new IllegalArgumentException("Cart item quantity must be greater than zero");
             }
-            if (quantity > product.getProdQuantity()) {
+            int cumulativeQuantity = Math.addExact(
+                    requestedByProduct.getOrDefault(product.getProductId(), 0),
+                    quantity);
+            if (cumulativeQuantity > product.getProdQuantity()) {
                 throw new ConflictException(
                         "Insufficient stock for product: " + product.getProductId());
             }
+            requestedByProduct.put(product.getProductId(), cumulativeQuantity);
             if (product.getProdPrice() == null) {
                 throw new IllegalStateException("Product is missing a price: " + product.getProductId());
             }
-
 
             BigDecimal subtotal = product.getProdPrice().multiply(BigDecimal.valueOf(quantity));
             total = total.add(subtotal);
@@ -86,6 +105,9 @@ public class OrderService {
                     .quantity(quantity)
                     .subtotal(subtotal)
                     .build());
+        }
+        if (items.isEmpty()) {
+            throw new IllegalArgumentException("Cannot create an order from an empty cart");
         }
 
         Order order = Order.builder()
@@ -147,18 +169,43 @@ public class OrderService {
         if (order == null) {
             throw new ResourceNotFoundException("Order not found with id: " + orderId);
         }
+        if (CANCELLED.equalsIgnoreCase(order.getOrderStatus())) {
+            throw new ConflictException("Cannot fulfill a cancelled order: " + orderId);
+        }
 
         if (!"PAID".equals(order.getOrderStatus()) && !"COMPLETED".equals(order.getOrderStatus())) {
             List<OrderItem> items = order.getItems();
-            if (items != null) {
-                for (OrderItem item : items) {
-                    if (item.getProductId() != null && item.getQuantity() > 0) {
-                        productService.deductStock(item.getProductId(), item.getQuantity());
+            List<Map.Entry<String, Integer>> deducted = new ArrayList<>();
+            try {
+                if (items != null) {
+                    for (OrderItem item : items) {
+                        if (item.getProductId() != null && item.getQuantity() > 0) {
+                            Product before = productService.getProductById(item.getProductId());
+                            int qtyToRestore = before == null
+                                    ? item.getQuantity()
+                                    : Math.min(before.getProdQuantity(), item.getQuantity());
+                            productService.deductStock(item.getProductId(), item.getQuantity());
+                            deducted.add(Map.entry(item.getProductId(), qtyToRestore));
+                        }
                     }
                 }
+                order.setOrderStatus("PAID");
+                return toResponse(orderRepository.updateStatus(order));
+            } catch (RuntimeException failure) {
+                for (int i = deducted.size() - 1; i >= 0; i--) {
+                    Map.Entry<String, Integer> entry = deducted.get(i);
+                    if (entry.getValue() > 0) {
+                        try {
+                            productService.restoreStock(entry.getKey(), entry.getValue());
+                        } catch (RuntimeException restoreFailure) {
+                            failure.addSuppressed(restoreFailure);
+                            logger.error("Failed to restore stock for product {} after order {} fulfillment failure",
+                                    entry.getKey(), orderId, restoreFailure);
+                        }
+                    }
+                }
+                throw failure;
             }
-            order.setOrderStatus("PAID");
-            return toResponse(orderRepository.updateStatus(order));
         }
 
         return toResponse(order);

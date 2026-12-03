@@ -230,7 +230,7 @@ Ecommerce_Stripe/
 │       │   └── resources/
 │       │       ├── META-INF/spring.factories      # Registers DotenvEnvironmentPostProcessor
 │       │       └── application.properties
-│       └── test/java/com/example/ecommerce/       # 14 JUnit 5 / Mockito / MockMvc test classes
+│       └── test/java/com/example/ecommerce/       # 16 JUnit 5 / Mockito / MockMvc test classes
 └── frontend/
     ├── .catalyst/slate-config.toml                # Catalyst Slate build settings (react-vite -> dist/)
     ├── .catalystrc                                # Catalyst CLI project/environment association

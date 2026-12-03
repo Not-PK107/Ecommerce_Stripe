@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Repository
@@ -43,6 +44,9 @@ public class CartRepository {
     }
 
     public Cart findByCustomerId(String customerId) {
+        if (customerId == null || customerId.isBlank()) {
+            return null;
+        }
         if (!catalystEnabled) {
             return localCarts.get(customerId);
         }
@@ -52,7 +56,7 @@ public class CartRepository {
             Cart cart = new Cart(customerId, new LinkedHashMap<>());
             for (ZCRowObject row : rows) {
                 String rowCustomerId = CatalystDataStoreService.getString(row, "customerId");
-                if (customerId.equals(rowCustomerId)) {
+                if (Objects.equals(customerId, rowCustomerId)) {
                     CartItem item = mapRowToCartItem(row);
                     cart.getItems().put(item.getProductId(), item);
                 }
@@ -99,8 +103,8 @@ public class CartRepository {
                 String rowProdId = CatalystDataStoreService.getString(row, "productId");
                 String rowId = CatalystDataStoreService.getString(row, "ROWID");
 
-                if (customerId.equals(rowCustId)
-                        && productId.equals(rowProdId)
+                if (Objects.equals(customerId, rowCustId)
+                        && Objects.equals(productId, rowProdId)
                         && rowId != null
                         && !rowId.isBlank()) {
                     rowIdsToDelete.add(rowId);
@@ -134,7 +138,7 @@ public class CartRepository {
                 String rowCustId = CatalystDataStoreService.getString(row, "customerId");
                 String rowId = CatalystDataStoreService.getString(row, "ROWID");
 
-                if (customerId.equals(rowCustId) && rowId != null && !rowId.isBlank()) {
+                if (Objects.equals(customerId, rowCustId) && rowId != null && !rowId.isBlank()) {
                     dataStore.deleteRow(TABLE_NAME, rowId);
                     deletedAny = true;
                 }
