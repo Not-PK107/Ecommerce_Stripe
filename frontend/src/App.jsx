@@ -22,14 +22,42 @@ const money = (amount) =>
 
 function Icon({ name, size = 20 }) {
   const paths = {
-    bag: <><path d="M5 8h14l1 13H4L5 8Z" /><path d="M9 9V6a3 3 0 0 1 6 0v3" /></>,
-    search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
-    arrow: <><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></>,
-    close: <><path d="m18 6-12 12M6 6l12 12" /></>,
-    plus: <><path d="M12 5v14M5 12h14" /></>,
+    bag: (
+      <>
+        <path d="M5 8h14l1 13H4L5 8Z" />
+        <path d="M9 9V6a3 3 0 0 1 6 0v3" />
+      </>
+    ),
+    search: (
+      <>
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-4-4" />
+      </>
+    ),
+    arrow: (
+      <>
+        <path d="M5 12h14" />
+        <path d="m13 6 6 6-6 6" />
+      </>
+    ),
+    close: (
+      <>
+        <path d="m18 6-12 12M6 6l12 12" />
+      </>
+    ),
+    plus: (
+      <>
+        <path d="M12 5v14M5 12h14" />
+      </>
+    ),
     minus: <path d="M5 12h14" />,
     check: <path d="m5 12 4 4L19 6" />,
-    leaf: <><path d="M20 4c-9 0-15 4-15 11a5 5 0 0 0 5 5c7 0 11-6 10-16Z" /><path d="M5 20c3-5 7-8 12-11" /></>,
+    leaf: (
+      <>
+        <path d="M20 4c-9 0-15 4-15 11a5 5 0 0 0 5 5c7 0 11-6 10-16Z" />
+        <path d="M5 20c3-5 7-8 12-11" />
+      </>
+    ),
   };
   return (
     <svg
@@ -66,9 +94,11 @@ function App() {
   const [checkoutAddress, setCheckoutAddress] = useState(initialCheckout.address);
   const [checkoutPhone, setCheckoutPhone] = useState(initialCheckout.phone);
 
-  async function loadProducts() {
+  async function loadProducts({ showSpinner = true } = {}) {
     try {
-      setLoading(true);
+      if (showSpinner) {
+        setLoading(true);
+      }
       const items = await apiRequest("/api/products");
       const list = Array.isArray(items) ? items : [];
       const hydrated = list.map((item) => ({
@@ -93,23 +123,35 @@ function App() {
   }
 
   useEffect(() => {
-    loadProducts();
+    let active = true;
 
-    processCheckoutReturn({
-      search: window.location.search,
-      pathname: window.location.pathname,
-      storage: window.localStorage,
-      history: window.history,
-      requestFn: apiRequest,
-      onCartCleared: () => setCart([]),
-      onProductsReload: loadProducts,
-      onNotice: (message, durationMs) => {
-        setNotice(message);
-        if (durationMs > 0) {
-          setTimeout(() => setNotice(""), durationMs);
-        }
-      },
-    });
+    async function initializeStorefront() {
+      await Promise.resolve();
+      if (!active) return;
+
+      void loadProducts({ showSpinner: false });
+
+      void processCheckoutReturn({
+        search: window.location.search,
+        pathname: window.location.pathname,
+        storage: window.localStorage,
+        history: window.history,
+        requestFn: apiRequest,
+        onCartCleared: () => setCart([]),
+        onProductsReload: () => loadProducts({ showSpinner: false }),
+        onNotice: (message, durationMs) => {
+          setNotice(message);
+          if (durationMs > 0) {
+            setTimeout(() => setNotice(""), durationMs);
+          }
+        },
+      });
+    }
+
+    void initializeStorefront();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Sync cart to local storage for quick reload
@@ -118,7 +160,10 @@ function App() {
   }, [cart]);
 
   const categories = useMemo(
-    () => ["Everything", ...new Set(products.map((product) => product.prodCategory).filter(Boolean))],
+    () => [
+      "Everything",
+      ...new Set(products.map((product) => product.prodCategory).filter(Boolean)),
+    ],
     [products],
   );
 
@@ -242,7 +287,8 @@ function App() {
         { method: "POST" },
       );
 
-      if (!payment.checkoutUrl) throw new Error("The payment service did not return a checkout link.");
+      if (!payment.checkoutUrl)
+        throw new Error("The payment service did not return a checkout link.");
       window.location.assign(payment.checkoutUrl);
     } catch (error) {
       setCheckoutError(error.message);
@@ -260,8 +306,12 @@ function App() {
 
       <header className="site-header">
         <a className="wordmark" href="#" aria-label="Catalyst Shop home">
-          <span className="wordmark-symbol">c<span>.</span></span>
-          <span className="wordmark-copy">catalyst shop<small>EVERYDAY, CONSIDERED</small></span>
+          <span className="wordmark-symbol">
+            c<span>.</span>
+          </span>
+          <span className="wordmark-copy">
+            catalyst shop<small>EVERYDAY, CONSIDERED</small>
+          </span>
         </a>
         <nav className="main-nav" aria-label="Main navigation">
           <a href="#shop">Shop all</a>
@@ -270,7 +320,11 @@ function App() {
         </nav>
 
         <div className="header-actions">
-          <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Open bag, ${itemCount} items`}>
+          <button
+            className="bag-button"
+            onClick={() => setCartOpen(true)}
+            aria-label={`Open bag, ${itemCount} items`}
+          >
             <Icon name="bag" size={20} />
             <span>Bag</span>
             <span className="bag-count">{itemCount}</span>
@@ -281,8 +335,16 @@ function App() {
       <main>
         <section className="hero">
           <div className="hero-copy">
-            <p className="eyebrow"><span className="eyebrow-line" /> A LITTLE MORE INTENTIONAL</p>
-            <h1>Make room<br />for <em>the good</em><br />things.</h1>
+            <p className="eyebrow">
+              <span className="eyebrow-line" /> A LITTLE MORE INTENTIONAL
+            </p>
+            <h1>
+              Make room
+              <br />
+              for <em>the good</em>
+              <br />
+              things.
+            </h1>
             <p className="hero-description">
               Everyday essentials with a softer footprint and a little more thought behind them.
             </p>
@@ -290,19 +352,38 @@ function App() {
               Find your favorites <Icon name="arrow" size={17} />
             </a>
             <div className="hero-note">
-              <span className="hero-note-mark"><Icon name="leaf" size={18} /></span>
-              <span>Fewer, better things.<br /><strong>That’s the whole idea.</strong></span>
+              <span className="hero-note-mark">
+                <Icon name="leaf" size={18} />
+              </span>
+              <span>
+                Fewer, better things.
+                <br />
+                <strong>That’s the whole idea.</strong>
+              </span>
             </div>
           </div>
           <div className="hero-art" aria-label="A thoughtfully composed still life">
             <div className="art-sun" />
-            <div className="art-vase art-vase-back"><span /></div>
-            <div className="art-vase art-vase-front"><span /></div>
+            <div className="art-vase art-vase-back">
+              <span />
+            </div>
+            <div className="art-vase art-vase-front">
+              <span />
+            </div>
             <div className="art-book art-book-one" />
             <div className="art-book art-book-two" />
-            <div className="art-stem stem-one"><i /><i /><i /></div>
-            <div className="art-stem stem-two"><i /><i /></div>
-            <div className="art-caption">OBJECTS FOR SLOWER MORNINGS <span>01 / 04</span></div>
+            <div className="art-stem stem-one">
+              <i />
+              <i />
+              <i />
+            </div>
+            <div className="art-stem stem-two">
+              <i />
+              <i />
+            </div>
+            <div className="art-caption">
+              OBJECTS FOR SLOWER MORNINGS <span>01 / 04</span>
+            </div>
           </div>
           <div className="hero-index">EST. WITH INTENTION&nbsp; — &nbsp;VOL. 01</div>
         </section>
@@ -319,10 +400,14 @@ function App() {
           <div className="shop-heading">
             <div>
               <p className="eyebrow">THE CONSIDERED COLLECTION</p>
-              <h2>Find your <em>everyday.</em></h2>
+              <h2>
+                Find your <em>everyday.</em>
+              </h2>
             </div>
             <div className="shop-heading-right">
-              <span className="product-total">{visibleProducts.length} thoughtfully chosen things</span>
+              <span className="product-total">
+                {visibleProducts.length} thoughtfully chosen things
+              </span>
               <label className="search-field">
                 <Icon name="search" size={17} />
                 <input
@@ -349,13 +434,17 @@ function App() {
           </div>
 
           {loading ? (
-            <div className="state-card"><span className="loader" /> Gathering the good things…</div>
+            <div className="state-card">
+              <span className="loader" /> Gathering the good things…
+            </div>
           ) : loadError ? (
             <div className="state-card error-card">
               <span className="state-icon">!</span>
               <h3>We couldn’t reach the shop.</h3>
               <p>{loadError}</p>
-              <button className="button button-outline" onClick={() => window.location.reload()}>Try again</button>
+              <button className="button button-outline" onClick={() => window.location.reload()}>
+                Try again
+              </button>
             </div>
           ) : visibleProducts.length ? (
             <div className="product-grid">
@@ -371,7 +460,8 @@ function App() {
                         onError={(event) => {
                           if (!event.currentTarget.dataset.retried) {
                             event.currentTarget.dataset.retried = "1";
-                            event.currentTarget.src = "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?auto=format&fit=crop&w=800&q=80";
+                            event.currentTarget.src =
+                              "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?auto=format&fit=crop&w=800&q=80";
                           } else {
                             event.currentTarget.style.display = "none";
                           }
@@ -396,7 +486,9 @@ function App() {
                     </div>
                     <p>{product.prodDescription}</p>
                     <span className="stock-note">
-                      {product.prodQuantity > 0 ? `${product.prodQuantity} ready to ship` : "Currently unavailable"}
+                      {product.prodQuantity > 0
+                        ? `${product.prodQuantity} ready to ship`
+                        : "Currently unavailable"}
                     </span>
                   </div>
                 </article>
@@ -404,10 +496,18 @@ function App() {
             </div>
           ) : (
             <div className="state-card empty-results">
-              <span className="state-icon"><Icon name="search" /></span>
+              <span className="state-icon">
+                <Icon name="search" />
+              </span>
               <h3>Nothing on this shelf just yet.</h3>
               <p>Try another search or browse the full collection.</p>
-              <button className="button button-outline" onClick={() => { setSearch(""); setCategory("Everything"); }}>
+              <button
+                className="button button-outline"
+                onClick={() => {
+                  setSearch("");
+                  setCategory("Everything");
+                }}
+              >
                 See everything
               </button>
             </div>
@@ -416,29 +516,58 @@ function App() {
 
         <section className="closing-note">
           <span className="closing-flower">✳</span>
-          <p>Keep what you love.<br /><em>Choose what lasts.</em></p>
+          <p>
+            Keep what you love.
+            <br />
+            <em>Choose what lasts.</em>
+          </p>
           <span className="closing-caption">A SMALLER, MORE THOUGHTFUL WAY TO SHOP</span>
         </section>
       </main>
 
       <footer className="site-footer" id="footer">
         <a className="wordmark footer-wordmark" href="#">
-          <span className="wordmark-symbol">c<span>.</span></span>
-          <span className="wordmark-copy">catalyst shop<small>EVERYDAY, CONSIDERED</small></span>
+          <span className="wordmark-symbol">
+            c<span>.</span>
+          </span>
+          <span className="wordmark-copy">
+            catalyst shop<small>EVERYDAY, CONSIDERED</small>
+          </span>
         </a>
         <span>Thoughtful finds for the everyday.</span>
         <span className="footer-copy">© {new Date().getFullYear()} Catalyst Shop</span>
       </footer>
 
-      {notice && <div className="toast"><Icon name="check" size={17} />{notice}</div>}
+      {notice && (
+        <div className="toast">
+          <Icon name="check" size={17} />
+          {notice}
+        </div>
+      )}
 
       {/* Bag Drawer */}
       {cartOpen && (
-        <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}>
+        <div
+          className="overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setCartOpen(false);
+          }}
+        >
           <aside className="drawer" aria-label="Shopping bag">
             <div className="drawer-header">
-              <div><p className="eyebrow">YOUR LITTLE COLLECTION</p><h2>Your bag <span>({itemCount})</span></h2></div>
-              <button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close bag"><Icon name="close" /></button>
+              <div>
+                <p className="eyebrow">YOUR LITTLE COLLECTION</p>
+                <h2>
+                  Your bag <span>({itemCount})</span>
+                </h2>
+              </div>
+              <button
+                className="icon-button"
+                onClick={() => setCartOpen(false)}
+                aria-label="Close bag"
+              >
+                <Icon name="close" />
+              </button>
             </div>
             {cart.length ? (
               <>
@@ -454,7 +583,8 @@ function App() {
                             onError={(event) => {
                               if (!event.currentTarget.dataset.retried) {
                                 event.currentTarget.dataset.retried = "1";
-                                event.currentTarget.src = "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?auto=format&fit=crop&w=800&q=80";
+                                event.currentTarget.src =
+                                  "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?auto=format&fit=crop&w=800&q=80";
                               } else {
                                 event.currentTarget.style.display = "none";
                               }
@@ -463,38 +593,69 @@ function App() {
                         )}
                       </div>
                       <div className="cart-item-content">
-                        <div className="cart-item-top"><h3>{item.prodName}</h3><span>{money(item.prodPrice * item.quantity)}</span></div>
+                        <div className="cart-item-top">
+                          <h3>{item.prodName}</h3>
+                          <span>{money(item.prodPrice * item.quantity)}</span>
+                        </div>
                         <p>{money(item.prodPrice)} each</p>
                         <div className="cart-item-bottom">
                           <div className="quantity-control">
-                            <button onClick={() => changeQuantity(item.productId, -1)} aria-label={`Remove one ${item.prodName}`}><Icon name="minus" size={14} /></button>
+                            <button
+                              onClick={() => changeQuantity(item.productId, -1)}
+                              aria-label={`Remove one ${item.prodName}`}
+                            >
+                              <Icon name="minus" size={14} />
+                            </button>
                             <span>{item.quantity}</span>
-                            <button onClick={() => changeQuantity(item.productId, 1)} aria-label={`Add one ${item.prodName}`} disabled={item.quantity >= item.prodQuantity}><Icon name="plus" size={14} /></button>
+                            <button
+                              onClick={() => changeQuantity(item.productId, 1)}
+                              aria-label={`Add one ${item.prodName}`}
+                              disabled={item.quantity >= item.prodQuantity}
+                            >
+                              <Icon name="plus" size={14} />
+                            </button>
                           </div>
-                          <button className="remove-link" onClick={() => removeFromCart(item.productId)}>Remove</button>
+                          <button
+                            className="remove-link"
+                            onClick={() => removeFromCart(item.productId)}
+                          >
+                            Remove
+                          </button>
                         </div>
                       </div>
                     </div>
                   ))}
                 </div>
                 <div className="drawer-bottom">
-                  <div className="subtotal-row"><span>Subtotal</span><strong>{money(cartTotal)}</strong></div>
+                  <div className="subtotal-row">
+                    <span>Subtotal</span>
+                    <strong>{money(cartTotal)}</strong>
+                  </div>
                   <p>Shipping and any applicable taxes are calculated at checkout.</p>
-                  <button
-                    className="button button-dark checkout-button"
-                    onClick={openCheckout}
-                  >
+                  <button className="button button-dark checkout-button" onClick={openCheckout}>
                     Continue to checkout <Icon name="arrow" size={17} />
                   </button>
-                  <span className="secure-note"><Icon name="leaf" size={15} /> A considered choice, delivered with care.</span>
+                  <span className="secure-note">
+                    <Icon name="leaf" size={15} /> A considered choice, delivered with care.
+                  </span>
                 </div>
               </>
             ) : (
               <div className="empty-bag">
-                <span className="empty-bag-icon"><Icon name="bag" size={28} /></span>
+                <span className="empty-bag-icon">
+                  <Icon name="bag" size={28} />
+                </span>
                 <h3>A little room for something good.</h3>
                 <p>Your bag is taking a well-earned breather.</p>
-                <button className="button button-dark" onClick={() => { setCartOpen(false); document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" }); }}>Explore the collection</button>
+                <button
+                  className="button button-dark"
+                  onClick={() => {
+                    setCartOpen(false);
+                    document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                >
+                  Explore the collection
+                </button>
               </div>
             )}
           </aside>
@@ -503,13 +664,30 @@ function App() {
 
       {/* Guest Checkout Modal */}
       {checkoutOpen && (
-        <div className="overlay modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !checkoutBusy) setCheckoutOpen(false); }}>
+        <div
+          className="overlay modal-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !checkoutBusy) setCheckoutOpen(false);
+          }}
+        >
           <section className="checkout-modal" aria-labelledby="checkout-title">
             <div className="drawer-header">
-              <div><p className="eyebrow">ONE LAST THING</p><h2 id="checkout-title">Let’s make it yours.</h2></div>
-              <button className="icon-button" onClick={() => setCheckoutOpen(false)} disabled={checkoutBusy} aria-label="Close checkout"><Icon name="close" /></button>
+              <div>
+                <p className="eyebrow">ONE LAST THING</p>
+                <h2 id="checkout-title">Let’s make it yours.</h2>
+              </div>
+              <button
+                className="icon-button"
+                onClick={() => setCheckoutOpen(false)}
+                disabled={checkoutBusy}
+                aria-label="Close checkout"
+              >
+                <Icon name="close" />
+              </button>
             </div>
-            <p className="checkout-intro">Enter your contact and delivery details to proceed to secure payment.</p>
+            <p className="checkout-intro">
+              Enter your contact and delivery details to proceed to secure payment.
+            </p>
 
             <form className="checkout-form" onSubmit={placeOrder} noValidate>
               <label className="form-field">
@@ -530,10 +708,16 @@ function App() {
                   autoComplete="name"
                   pattern="^[a-zA-Z\s.'-]+$"
                   title="Name cannot contain numbers"
-                  className={checkoutName && (/\d/.test(checkoutName) || !isValidName(checkoutName)) ? "input-error" : ""}
+                  className={
+                    checkoutName && (/\d/.test(checkoutName) || !isValidName(checkoutName))
+                      ? "input-error"
+                      : ""
+                  }
                 />
                 {checkoutName && /\d/.test(checkoutName) && (
-                  <span className="field-hint error-hint">Numbers are not allowed in the name field</span>
+                  <span className="field-hint error-hint">
+                    Numbers are not allowed in the name field
+                  </span>
                 )}
               </label>
 
@@ -554,7 +738,9 @@ function App() {
                   className={checkoutEmail && !isValidEmail(checkoutEmail) ? "input-error" : ""}
                 />
                 {checkoutEmail && !isValidEmail(checkoutEmail) && (
-                  <span className="field-hint error-hint">Must be in email format: name@example.com</span>
+                  <span className="field-hint error-hint">
+                    Must be in email format: name@example.com
+                  </span>
                 )}
               </label>
 
@@ -583,7 +769,9 @@ function App() {
                   onChange={(e) => {
                     const raw = e.target.value;
                     if (/\D/.test(raw)) {
-                      setCheckoutError("Phone number cannot contain letters or strings. Only numbers are allowed.");
+                      setCheckoutError(
+                        "Phone number cannot contain letters or strings. Only numbers are allowed.",
+                      );
                     } else if (checkoutError) {
                       setCheckoutError("");
                     }
@@ -594,21 +782,49 @@ function App() {
                   className={checkoutPhone && checkoutPhone.length !== 10 ? "input-error" : ""}
                 />
                 {checkoutPhone && checkoutPhone.length > 0 && checkoutPhone.length < 10 && (
-                  <span className="field-hint error-hint">Must be 10 digits ({checkoutPhone.length}/10 entered)</span>
+                  <span className="field-hint error-hint">
+                    Must be 10 digits ({checkoutPhone.length}/10 entered)
+                  </span>
                 )}
                 {checkoutPhone && checkoutPhone.length === 10 && (
-                  <span className="field-hint" style={{ color: "#36683e" }}>✓ 10 digits entered</span>
+                  <span className="field-hint" style={{ color: "#36683e" }}>
+                    ✓ 10 digits entered
+                  </span>
                 )}
               </label>
 
-              {checkoutError && <p className="checkout-error" role="alert">{checkoutError}</p>}
+              {checkoutError && (
+                <p className="checkout-error" role="alert">
+                  {checkoutError}
+                </p>
+              )}
 
-              <div className="checkout-total"><span>{itemCount} {itemCount === 1 ? "item" : "items"}</span><strong>{money(cartTotal)}</strong></div>
+              <div className="checkout-total">
+                <span>
+                  {itemCount} {itemCount === 1 ? "item" : "items"}
+                </span>
+                <strong>{money(cartTotal)}</strong>
+              </div>
 
-              <button className="button button-dark checkout-button" type="submit" disabled={checkoutBusy}>
-                {checkoutBusy ? <><span className="button-loader" /> Preparing secure checkout…</> : <>Continue to secure payment <Icon name="arrow" size={17} /></>}
+              <button
+                className="button button-dark checkout-button"
+                type="submit"
+                disabled={checkoutBusy}
+              >
+                {checkoutBusy ? (
+                  <>
+                    <span className="button-loader" /> Preparing secure checkout…
+                  </>
+                ) : (
+                  <>
+                    Continue to secure payment <Icon name="arrow" size={17} />
+                  </>
+                )}
               </button>
-              <p className="checkout-disclaimer">Your payment is processed securely by Stripe. Your details are only used to fulfil your order.</p>
+              <p className="checkout-disclaimer">
+                Your payment is processed securely by Stripe. Your details are only used to fulfil
+                your order.
+              </p>
             </form>
           </section>
         </div>

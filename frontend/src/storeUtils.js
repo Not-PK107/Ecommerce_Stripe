@@ -1,7 +1,11 @@
-const MACBOOK_IMAGE = "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=800&q=80";
-const SAMSUNG_IMAGE = "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=800&q=80";
-const RAM_IMAGE = "https://images.unsplash.com/photo-1562976540-1502c2145186?auto=format&fit=crop&w=800&q=80";
-const IPHONE_IMAGE = "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80";
+const MACBOOK_IMAGE =
+  "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=800&q=80";
+const SAMSUNG_IMAGE =
+  "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=800&q=80";
+const RAM_IMAGE =
+  "https://images.unsplash.com/photo-1562976540-1502c2145186?auto=format&fit=crop&w=800&q=80";
+const IPHONE_IMAGE =
+  "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80";
 
 export const PRODUCT_IMAGE_MAP = {
   "89157000000053001": SAMSUNG_IMAGE,
@@ -18,7 +22,11 @@ export function getProductImage(product) {
     return PRODUCT_IMAGE_MAP[id];
   }
 
-  if (product?.prodImage && product.prodImage.trim().startsWith("http") && !product.prodImage.includes("google.com/search")) {
+  if (
+    product?.prodImage &&
+    product.prodImage.trim().startsWith("http") &&
+    !product.prodImage.includes("google.com/search")
+  ) {
     return product.prodImage.trim();
   }
 
@@ -26,15 +34,32 @@ export function getProductImage(product) {
     return IPHONE_IMAGE;
   }
 
-  if ((name.includes("macbook") || name.includes("m1") || name.includes("apple") || name.includes("mac") || name.includes("laptop")) && !name.includes("iphone")) {
+  if (
+    (name.includes("macbook") ||
+      name.includes("m1") ||
+      name.includes("apple") ||
+      name.includes("mac") ||
+      name.includes("laptop")) &&
+    !name.includes("iphone")
+  ) {
     return MACBOOK_IMAGE;
   }
 
-  if (name.includes("s24") || name.includes("samsung") || name.includes("galaxy") || name.includes("ultra")) {
+  if (
+    name.includes("s24") ||
+    name.includes("samsung") ||
+    name.includes("galaxy") ||
+    name.includes("ultra")
+  ) {
     return SAMSUNG_IMAGE;
   }
 
-  if (/\bram\b/.test(name) || name.includes("ddr4") || /\bddr\b/.test(name) || name.includes("memory")) {
+  if (
+    /\bram\b/.test(name) ||
+    name.includes("ddr4") ||
+    /\bddr\b/.test(name) ||
+    name.includes("memory")
+  ) {
     return RAM_IMAGE;
   }
 
@@ -43,7 +68,8 @@ export function getProductImage(product) {
 
 export function isValidEmail(email) {
   if (!email || typeof email !== "string") return false;
-  const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+  const emailRegex =
+    /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
   return emailRegex.test(email.trim());
 }
 
@@ -62,7 +88,13 @@ export function getSavedCart(storage = globalThis.window?.localStorage) {
   try {
     const saved = JSON.parse(storage?.getItem("catalyst-shop-cart") || "[]");
     return Array.isArray(saved)
-      ? saved.filter((item) => item && typeof item.productId === "string" && Number.isInteger(item.quantity) && item.quantity > 0)
+      ? saved.filter(
+          (item) =>
+            item &&
+            typeof item.productId === "string" &&
+            Number.isInteger(item.quantity) &&
+            item.quantity > 0,
+        )
       : [];
   } catch {
     return [];

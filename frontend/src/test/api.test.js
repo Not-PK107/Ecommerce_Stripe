@@ -69,9 +69,7 @@ test("apiRequest falls back to plain-text body and handles network failures", as
     globalThis.fetch = async () => {
       throw new TypeError("Failed to fetch");
     };
-    await expect(apiRequest("/api/products")).rejects.toThrow(
-      /Could not connect to the shop API/,
-    );
+    await expect(apiRequest("/api/products")).rejects.toThrow(/Could not connect to the shop API/);
   } finally {
     globalThis.fetch = originalFetch;
   }

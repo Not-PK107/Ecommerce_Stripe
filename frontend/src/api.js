@@ -1,6 +1,4 @@
-export const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || "")
-  .trim()
-  .replace(/\/$/, "");
+export const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || "").trim().replace(/\/$/, "");
 
 export async function apiRequest(path, options = {}) {
   let response;

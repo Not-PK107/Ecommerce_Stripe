@@ -44,16 +44,29 @@ test("validation helpers validate email, name, and 10-digit phone", () => {
 
 test("getProductImage prioritizes ROWID map, then valid HTTP URL, then name heuristics", () => {
   expect(
-    getProductImage({ productId: "89157000000053001", prodImage: "https://example.com/custom.jpg" }),
+    getProductImage({
+      productId: "89157000000053001",
+      prodImage: "https://example.com/custom.jpg",
+    }),
   ).toContain("1610945265064");
   expect(
-    getProductImage({ productId: "999", prodName: "Custom", prodImage: "https://example.com/custom.jpg" }),
+    getProductImage({
+      productId: "999",
+      prodName: "Custom",
+      prodImage: "https://example.com/custom.jpg",
+    }),
   ).toBe("https://example.com/custom.jpg");
   expect(
-    getProductImage({ productId: "999", prodName: "Apple MacBook Air", prodImage: "https://www.google.com/search?q=mac" }),
+    getProductImage({
+      productId: "999",
+      prodName: "Apple MacBook Air",
+      prodImage: "https://www.google.com/search?q=mac",
+    }),
   ).toContain("1611186871348");
   expect(getProductImage({ productId: "999", prodName: "Ceramic Mug" })).toBe("");
-  expect(getProductImage({ productId: "999", prodName: "16GB RAM Module" })).toContain("1562976540");
+  expect(getProductImage({ productId: "999", prodName: "16GB RAM Module" })).toContain(
+    "1562976540",
+  );
 });
 
 test("getSavedCart and getSavedCheckoutDetails safely handle corrupted or invalid storage", () => {
@@ -140,7 +153,12 @@ test("syncCustomerCart deletes stale server items, updates existing, and posts n
 
 test("resolveCheckoutCustomer falls back to login + update only on 409 Conflict", async () => {
   const calls = [];
-  const details = { customerName: "Alice", email: "alice@example.com", phone: "9876543210", address: "1 Rd" };
+  const details = {
+    customerName: "Alice",
+    email: "alice@example.com",
+    phone: "9876543210",
+    address: "1 Rd",
+  };
   const resolved = await resolveCheckoutCustomer(details, async (url, opts) => {
     calls.push(`${opts.method} ${url}`);
     if (url === "/api/customers") {
@@ -183,11 +201,17 @@ test("processCheckoutReturn clears state on success, keeps pending order on fail
     search: "?checkout=success&orderId=ord-1",
     pathname: "/",
     storage: storageFail,
-    history: { replaceState: () => { replaceCalled = true; } },
+    history: {
+      replaceState: () => {
+        replaceCalled = true;
+      },
+    },
     requestFn: async () => {
       throw new Error("Temporary error");
     },
-    onCartCleared: () => { clearedCart = true; },
+    onCartCleared: () => {
+      clearedCart = true;
+    },
     onProductsReload: async () => {},
     onNotice: (msg) => notices.push(msg),
   });
@@ -206,9 +230,15 @@ test("processCheckoutReturn clears state on success, keeps pending order on fail
     search: "?checkout=success&orderId=ord-1",
     pathname: "/",
     storage: storageOk,
-    history: { replaceState: () => { okReplaced = true; } },
+    history: {
+      replaceState: () => {
+        okReplaced = true;
+      },
+    },
     requestFn: async () => ({ orderId: "ord-1", orderStatus: "PAID" }),
-    onCartCleared: () => { okCleared = true; },
+    onCartCleared: () => {
+      okCleared = true;
+    },
     onProductsReload: async () => {},
     onNotice: (msg) => notices.push(msg),
   });
@@ -224,7 +254,11 @@ test("processCheckoutReturn clears state on success, keeps pending order on fail
     search: "?checkout=cancelled",
     pathname: "/",
     storage: storageCancel,
-    history: { replaceState: () => { cancelReplaced = true; } },
+    history: {
+      replaceState: () => {
+        cancelReplaced = true;
+      },
+    },
     requestFn: async () => ({}),
     onCartCleared: () => {},
     onProductsReload: async () => {},

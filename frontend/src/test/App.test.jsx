@@ -129,7 +129,9 @@ describe("App integration", () => {
     fireEvent.click(addLamp);
     fireEvent.click(addLamp);
 
-    expect(screen.getByText("You’ve reached the available stock for this item.")).toBeInTheDocument();
+    expect(
+      screen.getByText("You’ve reached the available stock for this item."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open bag, 2 items" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Open bag, 2 items" }));
@@ -152,7 +154,13 @@ describe("App integration", () => {
       "catalyst-shop-cart",
       JSON.stringify([
         { productId: "p-1", prodName: "Desk Lamp", prodPrice: 2500, prodQuantity: 2, quantity: 2 },
-        { productId: "p-2", prodName: "Stoneware Mug", prodPrice: 800, prodQuantity: 5, quantity: 1 },
+        {
+          productId: "p-2",
+          prodName: "Stoneware Mug",
+          prodPrice: 800,
+          prodQuantity: 5,
+          quantity: 1,
+        },
       ]),
     );
     window.localStorage.setItem(
@@ -229,9 +237,13 @@ describe("App integration", () => {
       "POST /api/payments/checkout/ord-99",
     ]);
 
-    const putCall = calls.find((c) => c.method === "PUT" && c.url === "/api/cart/cust-42/items/p-1");
+    const putCall = calls.find(
+      (c) => c.method === "PUT" && c.url === "/api/cart/cust-42/items/p-1",
+    );
     expect(putCall.body).toEqual({ quantity: 2 });
-    const postCartCall = calls.find((c) => c.method === "POST" && c.url === "/api/cart/cust-42/items");
+    const postCartCall = calls.find(
+      (c) => c.method === "POST" && c.url === "/api/cart/cust-42/items",
+    );
     expect(postCartCall.body).toEqual({ productId: "p-2", quantity: 1 });
   });
 
@@ -298,7 +310,9 @@ describe("App integration", () => {
 
     render(<App />);
 
-    expect(await screen.findByText("Payment complete — thank you for your order!")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Payment complete — thank you for your order!"),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open bag, 0 items" })).toBeInTheDocument();
     expect(window.localStorage.getItem("catalyst-shop-pending-order")).toBeNull();
     expect(JSON.parse(window.localStorage.getItem("catalyst-shop-cart"))).toEqual([]);
@@ -332,7 +346,13 @@ describe("App integration", () => {
     window.localStorage.setItem(
       "catalyst-shop-cart",
       JSON.stringify([
-        { productId: "p-2", prodName: "Stoneware Mug", prodPrice: 800, prodQuantity: 5, quantity: 2 },
+        {
+          productId: "p-2",
+          prodName: "Stoneware Mug",
+          prodPrice: 800,
+          prodQuantity: 5,
+          quantity: 2,
+        },
       ]),
     );
     window.localStorage.setItem("catalyst-shop-pending-order", "ord-88");
@@ -371,9 +391,9 @@ describe("App integration", () => {
     render(<App />);
 
     expect(await screen.findByText("Payment has not been completed in Stripe")).toBeInTheDocument();
-    expect(calls.some((c) => c.method === "POST" && c.url === "/api/payments/confirm/ord-fallback-55")).toBe(
-      true,
-    );
+    expect(
+      calls.some((c) => c.method === "POST" && c.url === "/api/payments/confirm/ord-fallback-55"),
+    ).toBe(true);
     expect(screen.getByRole("button", { name: "Open bag, 1 items" })).toBeInTheDocument();
     expect(window.localStorage.getItem("catalyst-shop-pending-order")).toBe("ord-fallback-55");
     expect(replaceState).not.toHaveBeenCalled();
