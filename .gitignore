@@ -12,7 +12,7 @@ zc-auth.json
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
-/frontend/.catalystrc
+.catalystrc
 
 ### STS ###
 .apt_generated
