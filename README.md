@@ -4,6 +4,7 @@
 
 Catalyst Shop separates the storefront UI (`frontend/`) from the REST API (`backend/`) so each tier can be developed, scaled, and deployed independently. The React 19 + Vite 6 storefront manages browsing, category/search filtering, persistent shopping bags, and guest checkout without requiring sign-in, while the Spring Boot 4.1.2 backend handles customer records, cart persistence, order creation, inventory deduction, and INR payments through Stripe Checkout and signed webhooks backed by Zoho Catalyst DataStore.
 
+[![CI](https://github.com/Not-PK107/Ecommerce_Stripe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Not-PK107/Ecommerce_Stripe/actions/workflows/ci.yml)
 [![Java](https://img.shields.io/badge/Java-25-ED8B00?style=flat&logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.2-6DB33F?style=flat&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![React](https://img.shields.io/badge/React-19.1.0-149ECA?style=flat&logo=react&logoColor=white)](https://react.dev/)
