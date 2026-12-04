@@ -298,12 +298,6 @@ function App() {
 
   return (
     <div className="store">
-      <div className="announcement">
-        <Icon name="leaf" size={15} />
-        <span>Small things, made to make every day better.</span>
-        <span className="announcement-extra">Thoughtfully chosen. Made to last.</span>
-      </div>
-
       <header className="site-header">
         <a className="wordmark" href="#" aria-label="Catalyst Shop home">
           <span className="wordmark-symbol">
@@ -315,8 +309,6 @@ function App() {
         </a>
         <nav className="main-nav" aria-label="Main navigation">
           <a href="#shop">Shop all</a>
-          <a href="#our-way">Our way</a>
-          <a href="#footer">Journal</a>
         </nav>
 
         <div className="header-actions">
@@ -333,80 +325,14 @@ function App() {
       </header>
 
       <main>
-        <section className="hero">
-          <div className="hero-copy">
-            <p className="eyebrow">
-              <span className="eyebrow-line" /> A LITTLE MORE INTENTIONAL
-            </p>
-            <h1>
-              Make room
-              <br />
-              for <em>the good</em>
-              <br />
-              things.
-            </h1>
-            <p className="hero-description">
-              Everyday essentials with a softer footprint and a little more thought behind them.
-            </p>
-            <a className="button button-dark hero-cta" href="#shop">
-              Find your favorites <Icon name="arrow" size={17} />
-            </a>
-            <div className="hero-note">
-              <span className="hero-note-mark">
-                <Icon name="leaf" size={18} />
-              </span>
-              <span>
-                Fewer, better things.
-                <br />
-                <strong>That’s the whole idea.</strong>
-              </span>
-            </div>
-          </div>
-          <div className="hero-art" aria-label="A thoughtfully composed still life">
-            <div className="art-sun" />
-            <div className="art-vase art-vase-back">
-              <span />
-            </div>
-            <div className="art-vase art-vase-front">
-              <span />
-            </div>
-            <div className="art-book art-book-one" />
-            <div className="art-book art-book-two" />
-            <div className="art-stem stem-one">
-              <i />
-              <i />
-              <i />
-            </div>
-            <div className="art-stem stem-two">
-              <i />
-              <i />
-            </div>
-            <div className="art-caption">
-              OBJECTS FOR SLOWER MORNINGS <span>01 / 04</span>
-            </div>
-          </div>
-          <div className="hero-index">EST. WITH INTENTION&nbsp; — &nbsp;VOL. 01</div>
-        </section>
-
-        <section className="values-strip" id="our-way">
-          <span>GOOD THINGS, WELL MADE</span>
-          <span className="value-divider">✳</span>
-          <span>LESS, BUT LOVELIER</span>
-          <span className="value-divider">✳</span>
-          <span>MADE FOR THE EVERYDAY</span>
-        </section>
-
         <section className="shop-section" id="shop">
           <div className="shop-heading">
             <div>
-              <p className="eyebrow">THE CONSIDERED COLLECTION</p>
-              <h2>
-                Find your <em>everyday.</em>
-              </h2>
+              <h2>Products</h2>
             </div>
             <div className="shop-heading-right">
               <span className="product-total">
-                {visibleProducts.length} thoughtfully chosen things
+                {visibleProducts.length} {visibleProducts.length === 1 ? "product" : "products"}
               </span>
               <label className="search-field">
                 <Icon name="search" size={17} />
@@ -513,30 +439,7 @@ function App() {
             </div>
           )}
         </section>
-
-        <section className="closing-note">
-          <span className="closing-flower">✳</span>
-          <p>
-            Keep what you love.
-            <br />
-            <em>Choose what lasts.</em>
-          </p>
-          <span className="closing-caption">A SMALLER, MORE THOUGHTFUL WAY TO SHOP</span>
-        </section>
       </main>
-
-      <footer className="site-footer" id="footer">
-        <a className="wordmark footer-wordmark" href="#">
-          <span className="wordmark-symbol">
-            c<span>.</span>
-          </span>
-          <span className="wordmark-copy">
-            catalyst shop<small>EVERYDAY, CONSIDERED</small>
-          </span>
-        </a>
-        <span>Thoughtful finds for the everyday.</span>
-        <span className="footer-copy">© {new Date().getFullYear()} Catalyst Shop</span>
-      </footer>
 
       {notice && (
         <div className="toast">

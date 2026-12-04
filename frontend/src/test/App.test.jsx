@@ -101,6 +101,11 @@ describe("App integration", () => {
     render(<App />);
 
     await screen.findByText("Desk Lamp");
+    expect(screen.getByRole("heading", { name: "Products" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Shop all" })).toHaveAttribute("href", "#shop");
+    expect(screen.queryByText("Our way")).not.toBeInTheDocument();
+    expect(screen.queryByText("Journal")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Make room/i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open bag, 2 items" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Open bag, 2 items" }));
