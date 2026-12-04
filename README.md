@@ -5,6 +5,8 @@
 Catalyst Shop separates the storefront UI (`frontend/`) from the REST API (`backend/`) so each tier can be developed, scaled, and deployed independently. The React 19 + Vite 6 storefront manages browsing, category/search filtering, persistent shopping bags, and guest checkout without requiring sign-in, while the Spring Boot 4.1.2 backend handles customer records, cart persistence, order creation, inventory deduction, and INR payments through Stripe Checkout and signed webhooks backed by Zoho Catalyst DataStore.
 
 [![CI](https://github.com/Not-PK107/Ecommerce_Stripe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Not-PK107/Ecommerce_Stripe/actions/workflows/ci.yml)
+[![Release](https://github.com/Not-PK107/Ecommerce_Stripe/actions/workflows/release.yml/badge.svg)](https://github.com/Not-PK107/Ecommerce_Stripe/actions/workflows/release.yml)
+[![Latest Release](https://img.shields.io/github/v/release/Not-PK107/Ecommerce_Stripe?style=flat)](https://github.com/Not-PK107/Ecommerce_Stripe/releases)
 [![Java](https://img.shields.io/badge/Java-25-ED8B00?style=flat&logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.2-6DB33F?style=flat&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![React](https://img.shields.io/badge/React-19.1.0-149ECA?style=flat&logo=react&logoColor=white)](https://react.dev/)
@@ -261,7 +263,7 @@ Ecommerce_Stripe/
   - `Payment`: `orderId`, `stripeSessionId`, `stripePaymentIntentId`, `amount`, `currency`, `paymentStatus`
   - `StripeEvent`: `eventId`, `processedAt`
 - **Dual Catalyst Auth Modes (`CatalystConfig` & `CatalystRequestFilter`):** When deployed on Zoho Catalyst AppSail without OAuth refresh credentials (or with `ZOHO_CATALYST_AUTH_MODE=appsail`), `CatalystRequestFilter` initializes `CatalystSDK` per request from AppSail's `X-ZC-Admin-Cred-Type`, `X-ZC-Admin-Cred-Token`, and `X-ZC-ProjectId` headers. When running locally with `ZOHO_CATALYST_PROJECT_ID` and OAuth credentials set, `CatalystConfig` initializes `ZCProject` via `ZCAuth` (`ZCUserScope.ADMIN`).
-- **Spring Security & CORS (`SecurityConfig`):** `SecurityConfig` configures `CorsConfigurationSource` (`allowCredentials(true)`) allowing comma-separated origin patterns from `APP_CORS_ALLOWED_ORIGIN` and `APP_FRONTEND_URL` (defaulting to `http://localhost:2000` when unset). It disables CSRF and permits all requests (`anyRequest().permitAll()`), so add endpoint access restrictions appropriate for your production exposure.
+- **Spring Security & CORS (`SecurityConfig`):** `SecurityConfig` configures `CorsConfigurationSource` (`allowCredentials(true)`) allowing comma-separated origin patterns from `APP_CORS_ALLOWED_ORIGIN` and `APP_FRONTEND_URL` (defaulting to `http://localhost:2000` when unset) whenever `APP_CORS_ENABLED=true` (the default for local development). When deployed behind Zoho Catalyst Authorized Domains, set `APP_CORS_ENABLED=false` so the Catalyst gateway injects CORS headers cleanly without duplicating `Access-Control-Allow-Origin`. It disables CSRF and permits all requests (`anyRequest().permitAll()`), so add endpoint access restrictions appropriate for your production exposure.
 
 ---
 
@@ -314,7 +316,7 @@ This repository is structured as **two independent applications** (`backend/` an
 
 1. **Update Stripe Redirect URLs on Backend:** Set `APP_FRONTEND_URL` in the AppSail backend environment variables to your deployed Slate frontend URL so Stripe Checkout redirects back to `https://<slate-domain>/?checkout=success&orderId=...`.
 2. **Configure Stripe Webhook Endpoint:** In the Stripe Dashboard, add a webhook endpoint pointing to `https://<appsail-domain>/api/payments/webhook` subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, and `checkout.session.async_payment_failed`, then update `STRIPE_WEBHOOK_SECRET` in AppSail.
-3. **Cross-Origin Requests (CORS):** Set `APP_CORS_ALLOWED_ORIGIN` and `APP_FRONTEND_URL` in AppSail environment variables to your deployed Slate frontend URL (comma-separated if multiple origins are needed) so `SecurityConfig.corsConfigurationSource()` allows browser requests with `credentials: "include"`.
+3. **Cross-Origin Requests (CORS):** Add your deployed Slate domain to **Catalyst Console → Authentication → Authorized Domains** with **CORS** enabled, and set `APP_CORS_ENABLED=false` in AppSail environment variables (while keeping `APP_FRONTEND_URL` and `APP_CORS_ALLOWED_ORIGIN` set for local development and Stripe redirects). See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 **Important:** Keep Stripe keys, Catalyst credentials, and `.env` files out of version control. Only `backend/.env.example` and `frontend/.env.example` should be committed.
 
