@@ -7,12 +7,6 @@ Catalyst Shop separates the storefront UI (`frontend/`) from the REST API (`back
 [![CI](https://github.com/Not-PK107/Ecommerce_Stripe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Not-PK107/Ecommerce_Stripe/actions/workflows/ci.yml)
 [![Release](https://github.com/Not-PK107/Ecommerce_Stripe/actions/workflows/release.yml/badge.svg)](https://github.com/Not-PK107/Ecommerce_Stripe/actions/workflows/release.yml)
 [![Latest Release](https://img.shields.io/github/v/release/Not-PK107/Ecommerce_Stripe?style=flat)](https://github.com/Not-PK107/Ecommerce_Stripe/releases)
-[![Java](https://img.shields.io/badge/Java-25-ED8B00?style=flat&logo=openjdk&logoColor=white)](https://openjdk.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.2-6DB33F?style=flat&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
-[![React](https://img.shields.io/badge/React-19.1.0-149ECA?style=flat&logo=react&logoColor=white)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-6.3.5-646CFF?style=flat&logo=vite&logoColor=white)](https://vite.dev/)
-[![Stripe](https://img.shields.io/badge/Stripe_Java-34.1.0-635BFF?style=flat&logo=stripe&logoColor=white)](https://stripe.com/docs)
-[![Zoho Catalyst](https://img.shields.io/badge/Zoho_Catalyst-AppSail_%26_Slate-E42527?style=flat)](https://docs.catalyst.zoho.com/)
 
 ---
 
