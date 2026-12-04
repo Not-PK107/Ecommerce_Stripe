@@ -34,8 +34,8 @@ class SecurityConfigAndExceptionHandlingTest {
     void corsFilter_EnabledByDefaultAndDisabledWhenAppCorsEnabledFalse() {
         contextRunner
                 .withPropertyValues(
-                        "app.cors.allowed-origin=https://ecommerce-yxmlbxuy.onslate.in",
-                        "app.frontend-url=https://ecommerce-yxmlbxuy.onslate.in"
+                        "app.cors.allowed-origin=https://ecommerce.onslate.in",
+                        "app.frontend-url=https://ecommerce.onslate.in"
                 )
                 .run(context -> {
                     assertTrue(context.containsBean("corsConfigurationSource"));
@@ -47,8 +47,8 @@ class SecurityConfigAndExceptionHandlingTest {
         contextRunner
                 .withPropertyValues(
                         "app.cors.enabled=false",
-                        "app.cors.allowed-origin=https://ecommerce-yxmlbxuy.onslate.in",
-                        "app.frontend-url=https://ecommerce-yxmlbxuy.onslate.in"
+                        "app.cors.allowed-origin=https://ecommerce.onslate.in",
+                        "app.frontend-url=https://ecommerce.onslate.in"
                 )
                 .run(context -> {
                     assertFalse(context.containsBean("corsConfigurationSource"));
