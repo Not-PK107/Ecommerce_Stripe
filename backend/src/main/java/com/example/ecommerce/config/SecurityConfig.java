@@ -1,6 +1,7 @@
 package com.example.ecommerce.config;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -25,10 +26,20 @@ public class SecurityConfig {
     @Value("${app.cors.allowed-origin:http://localhost:2000}")
     private String allowedOrigin;
 
+    @Value("${app.cors.enabled:true}")
+    private boolean corsEnabled;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        // When hosted behind Catalyst Gateway Authorized Domains, gateway injects CORS headers;
+        // disabling Spring CORS prevents duplicate Access-Control-Allow-Origin headers in browsers.
+        if (corsEnabled) {
+            http.cors(Customizer.withDefaults());
+        } else {
+            http.cors(AbstractHttpConfigurer::disable);
+        }
+
         http
-                .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
@@ -43,6 +54,7 @@ public class SecurityConfig {
     }
 
     @Bean
+    @ConditionalOnProperty(name = "app.cors.enabled", havingValue = "true", matchIfMissing = true)
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOriginPatterns(resolveAllowedOrigins(allowedOrigin, frontendUrl));
