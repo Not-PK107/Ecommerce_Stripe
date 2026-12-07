@@ -7,12 +7,14 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
 import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
 
@@ -91,5 +93,20 @@ class SecurityConfigAndExceptionHandlingTest {
         assertEquals("Internal Server Error", response.getBody().getError());
         assertEquals("An unexpected error occurred", response.getBody().getMessage());
         assertEquals("/api/payments/confirm/5001", response.getBody().getPath());
+    }
+
+    @Test
+    void handleNoResourceFound_Returns404InsteadOf500() {
+        GlobalExceptionHandler handler = new GlobalExceptionHandler();
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/favicon.ico");
+        NoResourceFoundException exception = new NoResourceFoundException(HttpMethod.GET, "/favicon.ico", "favicon.ico");
+
+        ResponseEntity<ApiErrorResponse> response = handler.handleNoResourceFound(exception, request);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(404, response.getBody().getStatus());
+        assertEquals("Not Found", response.getBody().getError());
+        assertEquals("/favicon.ico", response.getBody().getPath());
     }
 }

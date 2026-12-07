@@ -66,6 +66,27 @@ export function getProductImage(product) {
   return "";
 }
 
+export function getUnsplashSrcSet(imageUrl) {
+  if (!imageUrl || typeof imageUrl !== "string") return undefined;
+  try {
+    const parsed = new URL(imageUrl);
+    if (parsed.hostname !== "images.unsplash.com") return undefined;
+    const widths = [400, 800];
+    return widths
+      .map((width) => {
+        const next = new URL(parsed.toString());
+        next.searchParams.set("w", String(width));
+        next.searchParams.set("auto", "format");
+        next.searchParams.set("fit", "crop");
+        next.searchParams.set("q", width <= 400 ? "75" : "80");
+        return `${next.toString()} ${width}w`;
+      })
+      .join(", ");
+  } catch {
+    return undefined;
+  }
+}
+
 export function isValidEmail(email) {
   if (!email || typeof email !== "string") return false;
   const emailRegex =

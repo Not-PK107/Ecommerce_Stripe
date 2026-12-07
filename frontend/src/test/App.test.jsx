@@ -430,4 +430,43 @@ describe("App integration", () => {
     await screen.findByText("Desk Lamp");
     expect(calls.filter((c) => c.url === "/api/products")).toHaveLength(1);
   });
+
+  test("supports sorting, product quick-view modal, security policy modal, and Crafted by Slate footer link", async () => {
+    createFetchMock(async (url) => {
+      if (url === "/api/products") return jsonResponse(SAMPLE_PRODUCTS);
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    render(<App />);
+    await screen.findByText("Desk Lamp");
+
+    // Sort price low to high -> Stoneware Mug (800) before Desk Lamp (2500)
+    fireEvent.change(screen.getByLabelText("Sort products"), { target: { value: "price-asc" } });
+    const titles = screen.getAllByRole("heading", { level: 2 }).map((el) => el.textContent);
+    expect(titles.slice(0, 2)).toEqual(["Stoneware Mug", "Desk Lamp"]);
+
+    // Quick-view modal
+    fireEvent.click(screen.getByRole("button", { name: "View Desk Lamp details" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Warm brass lamp");
+    fireEvent.click(screen.getByRole("button", { name: "Add to bag" }));
+    expect(screen.getByRole("button", { name: "Open bag, 1 items" })).toBeInTheDocument();
+
+    // Footer Crafted with Catalyst link to Catalyst subscriptions/pricing
+    const catalystLink = screen.getByRole("link", {
+      name: /Crafted with Catalyst/i,
+    });
+    expect(catalystLink).toHaveAttribute("href", "https://catalyst.zoho.com/pricing.html");
+
+    // Single Privacy Policy footer button opens structured Privacy Policy modal
+    fireEvent.click(screen.getByRole("button", { name: "Privacy Policy" }));
+    expect(screen.getByRole("heading", { name: "Privacy Policy" })).toBeInTheDocument();
+    expect(screen.getByText(/Personal Information We Collect or Process/i)).toBeInTheDocument();
+    expect(screen.getByText(/Relationship with Zoho Catalyst & Stripe/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Zoho Catalyst Support & Contact page/i }),
+    ).toHaveAttribute("href", "https://docs.zohocatalyst.com/help/contact-support.html");
+
+    fireEvent.click(screen.getByRole("button", { name: "Close privacy policy" }));
+    expect(screen.queryByRole("heading", { name: "Privacy Policy" })).not.toBeInTheDocument();
+  });
 });

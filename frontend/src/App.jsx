@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "./api.js";
+import PrivacyPolicyModal from "./PrivacyPolicyModal.jsx";
 import {
   addItemToCart,
   getCachedProducts,
   getProductImage,
   getSavedCart,
   getSavedCheckoutDetails,
+  getUnsplashSrcSet,
   hydrateProducts,
   isValidEmail,
   isValidName,
@@ -61,6 +63,12 @@ function Icon({ name, size = 20 }) {
         <path d="M5 20c3-5 7-8 12-11" />
       </>
     ),
+    shield: (
+      <>
+        <path d="M12 3 5 6v6c0 5 3.5 8.5 7 9.5 3.5-1 7-4.5 7-9.5V6l-7-3Z" />
+        <path d="m9.5 12 1.8 1.8L15 10" />
+      </>
+    ),
   };
   return (
     <svg
@@ -89,6 +97,9 @@ function App({ initialProductsRequest = null } = {}) {
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("Everything");
+  const [sortOrder, setSortOrder] = useState("featured");
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
@@ -166,6 +177,23 @@ function App({ initialProductsRequest = null } = {}) {
     window.localStorage.setItem("catalyst-shop-cart", JSON.stringify(cart));
   }, [cart]);
 
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (event.key !== "Escape") return;
+      if (selectedProduct) {
+        setSelectedProduct(null);
+      } else if (privacyOpen) {
+        setPrivacyOpen(false);
+      } else if (checkoutOpen && !checkoutBusy) {
+        setCheckoutOpen(false);
+      } else if (cartOpen) {
+        setCartOpen(false);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedProduct, privacyOpen, checkoutOpen, checkoutBusy, cartOpen]);
+
   const categories = useMemo(
     () => [
       "Everything",
@@ -176,7 +204,7 @@ function App({ initialProductsRequest = null } = {}) {
 
   const visibleProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return products.filter((product) => {
+    const filtered = products.filter((product) => {
       const matchesCategory = category === "Everything" || product.prodCategory === category;
       const matchesSearch =
         !query ||
@@ -185,7 +213,15 @@ function App({ initialProductsRequest = null } = {}) {
           .some((value) => value.toLowerCase().includes(query));
       return product.active !== false && matchesCategory && matchesSearch;
     });
-  }, [products, search, category]);
+
+    if (sortOrder === "price-asc") {
+      return [...filtered].sort((a, b) => Number(a.prodPrice || 0) - Number(b.prodPrice || 0));
+    }
+    if (sortOrder === "price-desc") {
+      return [...filtered].sort((a, b) => Number(b.prodPrice || 0) - Number(a.prodPrice || 0));
+    }
+    return filtered;
+  }, [products, search, category, sortOrder]);
 
   const itemCount = cart.reduce((total, item) => total + item.quantity, 0);
   const cartTotal = cart.reduce(
@@ -305,9 +341,13 @@ function App({ initialProductsRequest = null } = {}) {
 
   return (
     <div className="store">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+
       <header className="site-header">
-        <a className="wordmark" href="#" aria-label="Catalyst Shop home">
-          <span className="wordmark-symbol">
+        <a className="wordmark" href="#" aria-label="catalyst shop home">
+          <span className="wordmark-symbol" aria-hidden="true">
             c<span>.</span>
           </span>
           <span className="wordmark-copy">
@@ -320,6 +360,7 @@ function App({ initialProductsRequest = null } = {}) {
 
         <div className="header-actions">
           <button
+            type="button"
             className="bag-button"
             onClick={() => setCartOpen(true)}
             aria-label={`Open bag, ${itemCount} items`}
@@ -331,16 +372,28 @@ function App({ initialProductsRequest = null } = {}) {
         </div>
       </header>
 
-      <main>
+      <main id="main-content">
         <section className="shop-section" id="shop">
           <div className="shop-heading">
             <div>
-              <h2>Products</h2>
+              <h1>Products</h1>
             </div>
             <div className="shop-heading-right">
               <span className="product-total">
                 {visibleProducts.length} {visibleProducts.length === 1 ? "product" : "products"}
               </span>
+              <label className="sort-field">
+                <span className="sr-only">Sort products</span>
+                <select
+                  value={sortOrder}
+                  onChange={(event) => setSortOrder(event.target.value)}
+                  aria-label="Sort products"
+                >
+                  <option value="featured">Featured</option>
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                </select>
+              </label>
               <label className="search-field">
                 <Icon name="search" size={17} />
                 <input
@@ -357,6 +410,7 @@ function App({ initialProductsRequest = null } = {}) {
           <div className="category-list" aria-label="Product categories">
             {categories.map((item) => (
               <button
+                type="button"
                 key={item}
                 className={`category-chip${category === item ? " selected" : ""}`}
                 onClick={() => setCategory(item)}
@@ -387,74 +441,102 @@ function App({ initialProductsRequest = null } = {}) {
           ) : loadError ? (
             <div className="state-card error-card">
               <span className="state-icon">!</span>
-              <h3>We couldn’t reach the shop.</h3>
+              <h2>We couldn’t reach the shop.</h2>
               <p>{loadError}</p>
-              <button className="button button-outline" onClick={() => window.location.reload()}>
+              <button
+                type="button"
+                className="button button-outline"
+                onClick={() => window.location.reload()}
+              >
                 Try again
               </button>
             </div>
           ) : visibleProducts.length ? (
             <div className="product-grid">
-              {visibleProducts.map((product, index) => (
-                <article className="product-card" key={product.productId}>
-                  <div className={`product-image image-tone-${index % 4}`}>
-                    {getProductImage(product) && (
-                      <img
-                        src={getProductImage(product)}
-                        alt={product.prodName}
-                        loading={index < 4 ? "eager" : "lazy"}
-                        decoding="async"
-                        fetchPriority={index < 2 ? "high" : "auto"}
-                        referrerPolicy="no-referrer"
-                        onError={(event) => {
-                          if (!event.currentTarget.dataset.retried) {
-                            event.currentTarget.dataset.retried = "1";
-                            event.currentTarget.src =
-                              "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?auto=format&fit=crop&w=800&q=80";
-                          } else {
-                            event.currentTarget.style.display = "none";
-                          }
-                        }}
-                      />
-                    )}
-                    <span className="product-category">{product.prodCategory}</span>
-                    {product.prodQuantity <= 0 && <span className="sold-out">Sold out</span>}
-                    <button
-                      className="quick-add"
-                      onClick={() => addToCart(product)}
-                      disabled={product.prodQuantity <= 0}
-                      aria-label={`Add ${product.prodName} to bag`}
-                    >
-                      <Icon name="plus" size={18} />
-                    </button>
-                  </div>
-                  <div className="product-info">
-                    <div className="product-title-row">
-                      <h3>{product.prodName}</h3>
-                      <span className="product-price">{money(product.prodPrice)}</span>
+              {visibleProducts.map((product, index) => {
+                const imgSrc = getProductImage(product);
+                return (
+                  <article className="product-card" key={product.productId}>
+                    <div className={`product-image image-tone-${index % 4}`}>
+                      <button
+                        type="button"
+                        className="product-image-trigger"
+                        onClick={() => setSelectedProduct(product)}
+                        aria-label={`View ${product.prodName} details`}
+                      >
+                        {imgSrc && (
+                          <img
+                            src={imgSrc}
+                            srcSet={getUnsplashSrcSet(imgSrc)}
+                            sizes="(max-width: 650px) 46vw, (max-width: 950px) 31vw, 23vw"
+                            width="400"
+                            height="432"
+                            alt={product.prodName}
+                            loading={index < 4 ? "eager" : "lazy"}
+                            decoding="async"
+                            fetchPriority={index < 2 ? "high" : "auto"}
+                            referrerPolicy="no-referrer"
+                            onError={(event) => {
+                              if (!event.currentTarget.dataset.retried) {
+                                event.currentTarget.dataset.retried = "1";
+                                event.currentTarget.removeAttribute("srcset");
+                                event.currentTarget.src =
+                                  "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?auto=format&fit=crop&w=800&q=80";
+                              } else {
+                                event.currentTarget.style.display = "none";
+                              }
+                            }}
+                          />
+                        )}
+                      </button>
+                      <span className="product-category">{product.prodCategory}</span>
+                      {product.prodQuantity <= 0 && <span className="sold-out">Sold out</span>}
+                      <button
+                        type="button"
+                        className="quick-add"
+                        onClick={() => addToCart(product)}
+                        disabled={product.prodQuantity <= 0}
+                        aria-label={`Add ${product.prodName} to bag`}
+                      >
+                        <Icon name="plus" size={18} />
+                      </button>
                     </div>
-                    <p>{product.prodDescription}</p>
-                    <span className="stock-note">
-                      {product.prodQuantity > 0
-                        ? `${product.prodQuantity} ready to ship`
-                        : "Currently unavailable"}
-                    </span>
-                  </div>
-                </article>
-              ))}
+                    <div className="product-info">
+                      <div className="product-title-row">
+                        <button
+                          type="button"
+                          className="product-title-trigger"
+                          onClick={() => setSelectedProduct(product)}
+                        >
+                          <h2>{product.prodName}</h2>
+                        </button>
+                        <span className="product-price">{money(product.prodPrice)}</span>
+                      </div>
+                      <p>{product.prodDescription}</p>
+                      <span className="stock-note">
+                        {product.prodQuantity > 0
+                          ? `${product.prodQuantity} ready to ship`
+                          : "Currently unavailable"}
+                      </span>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           ) : (
             <div className="state-card empty-results">
               <span className="state-icon">
                 <Icon name="search" />
               </span>
-              <h3>Nothing on this shelf just yet.</h3>
+              <h2>Nothing on this shelf just yet.</h2>
               <p>Try another search or browse the full collection.</p>
               <button
+                type="button"
                 className="button button-outline"
                 onClick={() => {
                   setSearch("");
                   setCategory("Everything");
+                  setSortOrder("featured");
                 }}
               >
                 See everything
@@ -463,6 +545,47 @@ function App({ initialProductsRequest = null } = {}) {
           )}
         </section>
       </main>
+
+      <footer className="site-footer">
+        <div className="footer-brand">
+          <span className="footer-title">catalyst shop</span>
+          <span className="footer-copy">Everyday, considered. Secure INR checkout via Stripe.</span>
+        </div>
+
+        <div className="footer-links">
+          <button
+            type="button"
+            className="footer-policy-button"
+            onClick={() => setPrivacyOpen(true)}
+          >
+            <Icon name="shield" size={15} />
+            Privacy Policy
+          </button>
+
+          <a
+            className="crafted-badge"
+            href="https://catalyst.zoho.com/pricing.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Crafted with Catalyst — Zoho Catalyst subscriptions and pricing"
+          >
+            <svg
+              className="slate-logo"
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+            >
+              <path d="M12 2 21 7.2v9.6L12 22 3 16.8V7.2L12 2Z" fill="#344a3a" />
+              <path d="M12 6.2 17.5 9.4 12 12.6 6.5 9.4 12 6.2Z" fill="#f6f5f0" />
+              <path d="M7 12.2 12 15.1 17 12.2v2.4L12 17.5 7 14.6v-2.4Z" fill="#bd805c" />
+            </svg>
+            <span>Crafted with</span>
+            <strong>Catalyst</strong>
+          </a>
+        </div>
+      </footer>
 
       {notice && (
         <div className="toast">
@@ -488,6 +611,7 @@ function App({ initialProductsRequest = null } = {}) {
                 </h2>
               </div>
               <button
+                type="button"
                 className="icon-button"
                 onClick={() => setCartOpen(false)}
                 aria-label="Close bag"
@@ -527,6 +651,7 @@ function App({ initialProductsRequest = null } = {}) {
                         <div className="cart-item-bottom">
                           <div className="quantity-control">
                             <button
+                              type="button"
                               onClick={() => changeQuantity(item.productId, -1)}
                               aria-label={`Remove one ${item.prodName}`}
                             >
@@ -534,6 +659,7 @@ function App({ initialProductsRequest = null } = {}) {
                             </button>
                             <span>{item.quantity}</span>
                             <button
+                              type="button"
                               onClick={() => changeQuantity(item.productId, 1)}
                               aria-label={`Add one ${item.prodName}`}
                               disabled={item.quantity >= item.prodQuantity}
@@ -542,6 +668,7 @@ function App({ initialProductsRequest = null } = {}) {
                             </button>
                           </div>
                           <button
+                            type="button"
                             className="remove-link"
                             onClick={() => removeFromCart(item.productId)}
                           >
@@ -558,7 +685,11 @@ function App({ initialProductsRequest = null } = {}) {
                     <strong>{money(cartTotal)}</strong>
                   </div>
                   <p>Shipping and any applicable taxes are calculated at checkout.</p>
-                  <button className="button button-dark checkout-button" onClick={openCheckout}>
+                  <button
+                    type="button"
+                    className="button button-dark checkout-button"
+                    onClick={openCheckout}
+                  >
                     Continue to checkout <Icon name="arrow" size={17} />
                   </button>
                   <span className="secure-note">
@@ -574,6 +705,7 @@ function App({ initialProductsRequest = null } = {}) {
                 <h3>A little room for something good.</h3>
                 <p>Your bag is taking a well-earned breather.</p>
                 <button
+                  type="button"
                   className="button button-dark"
                   onClick={() => {
                     setCartOpen(false);
@@ -603,6 +735,7 @@ function App({ initialProductsRequest = null } = {}) {
                 <h2 id="checkout-title">Let’s make it yours.</h2>
               </div>
               <button
+                type="button"
                 className="icon-button"
                 onClick={() => setCheckoutOpen(false)}
                 disabled={checkoutBusy}
@@ -713,9 +846,7 @@ function App({ initialProductsRequest = null } = {}) {
                   </span>
                 )}
                 {checkoutPhone && checkoutPhone.length === 10 && (
-                  <span className="field-hint" style={{ color: "#36683e" }}>
-                    ✓ 10 digits entered
-                  </span>
+                  <span className="field-hint success-hint">✓ 10 digits entered</span>
                 )}
               </label>
 
@@ -755,6 +886,78 @@ function App({ initialProductsRequest = null } = {}) {
           </section>
         </div>
       )}
+
+      {/* Product Quick-View Modal */}
+      {selectedProduct && (
+        <div
+          className="overlay modal-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSelectedProduct(null);
+          }}
+        >
+          <section
+            className="product-detail-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="product-detail-title"
+          >
+            <div className="drawer-header">
+              <div>
+                <p className="eyebrow">{selectedProduct.prodCategory || "COLLECTION"}</p>
+                <h2 id="product-detail-title">{selectedProduct.prodName}</h2>
+              </div>
+              <button
+                type="button"
+                className="icon-button"
+                onClick={() => setSelectedProduct(null)}
+                aria-label="Close product details"
+              >
+                <Icon name="close" />
+              </button>
+            </div>
+            <div className="product-detail-body">
+              <div className="product-detail-image">
+                {getProductImage(selectedProduct) && (
+                  <img
+                    src={getProductImage(selectedProduct)}
+                    alt={selectedProduct.prodName}
+                    referrerPolicy="no-referrer"
+                  />
+                )}
+              </div>
+              <div className="product-detail-copy">
+                <p className="product-detail-price">{money(selectedProduct.prodPrice)}</p>
+                <p className="product-detail-description">{selectedProduct.prodDescription}</p>
+                <p className="product-detail-stock">
+                  {selectedProduct.prodQuantity > 0
+                    ? `${selectedProduct.prodQuantity} in stock — ships via standard delivery`
+                    : "Currently unavailable"}
+                </p>
+                <button
+                  type="button"
+                  className="button button-dark checkout-button"
+                  disabled={selectedProduct.prodQuantity <= 0}
+                  onClick={() => {
+                    addToCart(selectedProduct);
+                    setSelectedProduct(null);
+                  }}
+                >
+                  {selectedProduct.prodQuantity > 0 ? (
+                    <>
+                      Add to bag <Icon name="plus" size={17} />
+                    </>
+                  ) : (
+                    "Sold out"
+                  )}
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* Privacy Policy Modal */}
+      {privacyOpen && <PrivacyPolicyModal Icon={Icon} onClose={() => setPrivacyOpen(false)} />}
     </div>
   );
 }

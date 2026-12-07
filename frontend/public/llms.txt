@@ -1,0 +1,10 @@
+# Catalyst Shop
+
+> Full-stack e-commerce storefront built with React + Vite on Zoho Catalyst Slate, Spring Boot on Zoho Catalyst AppSail, Zoho Catalyst DataStore, and Stripe Checkout.
+
+## Storefront & API
+
+- [Storefront Home](https://ecommerce.onslate.in/): Browse catalog, filter by category, search, sort by price, and complete guest checkout via Stripe.
+- [Products API](https://ecommerce-50047523867.development.catalystappsail.in/api/products): Public JSON catalog endpoint returning active products, pricing (INR), and stock quantities.
+- [Security Policy](https://github.com/Not-PK107/Ecommerce_Stripe/blob/main/SECURITY.md): Responsible vulnerability disclosure and payment security architecture.
+- [Source Repository](https://github.com/Not-PK107/Ecommerce_Stripe): Complete frontend and backend source code.

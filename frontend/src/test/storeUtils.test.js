@@ -5,6 +5,8 @@ import {
   getProductImage,
   getSavedCart,
   getSavedCheckoutDetails,
+  getUnsplashSrcSet,
+  hydrateProducts,
   isValidEmail,
   isValidName,
   isValidPhone,
@@ -284,4 +286,18 @@ test("saveCachedProducts and getCachedProducts enforce TTL and handle corrupted 
 
   const corrupted = createMemoryStorage({ "catalyst-shop-products-cache": "{bad-json" });
   expect(getCachedProducts(corrupted, 2000, 5000)).toEqual([]);
+});
+
+test("getUnsplashSrcSet builds responsive srcSet only for Unsplash URLs", () => {
+  const srcSet = getUnsplashSrcSet(
+    "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=800&q=80",
+  );
+  expect(srcSet).toContain("w=400");
+  expect(srcSet).toContain("400w");
+  expect(srcSet).toContain("800w");
+  expect(getUnsplashSrcSet("https://example.com/lamp.jpg")).toBeUndefined();
+  expect(
+    hydrateProducts([{ productId: "p-1", prodName: "16GB RAM Module" }])[0].prodImage,
+  ).toContain("1562976540");
+  expect(hydrateProducts(null)).toEqual([]);
 });

@@ -16,7 +16,7 @@ test("apiRequest sends JSON header only when body is present and parses JSON res
     const getResult = await apiRequest("/api/products");
     expect(getResult).toEqual({ ok: true });
     expect(calls[0].options.headers["Content-Type"]).toBeUndefined();
-    expect(calls[0].options.credentials).toBe("include");
+    expect(calls[0].options.credentials).toBe("same-origin");
 
     await apiRequest("/api/customers", {
       method: "POST",
