@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1](https://github.com/Not-PK107/Ecommerce_Stripe/compare/v1.0.0...v1.0.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **backend:** use build_path key in app-config.json for Catalyst AppSail CLI deploy ([145096b](https://github.com/Not-PK107/Ecommerce_Stripe/commit/145096bb8b387611ae58e90de31b4c6ee6f3b3fe))
+
+
+### Performance Improvements
+
+* cache product catalog, prefetch storefront products, and add favicon ([33f0261](https://github.com/Not-PK107/Ecommerce_Stripe/commit/33f026136ffa91ee72e5d0201327a06ca66f486d))
+
 ## [Unreleased]
 
 ## [1.0.0] - 2026-12-04
