@@ -1,9 +1,9 @@
 {
-  "command": "sh -c 'java -XX:+UseSerialGC -Xms128m -Xmx384m -XX:MetaspaceSize=64m -XX:TieredStopAtLevel=1 -Dspring.aot.enabled=true -jar E-commerce-0.0.1-SNAPSHOT.jar --server.port=${X_ZOHO_CATALYST_LISTEN_PORT}'",
+  "command": "sh -c 'java -XX:+UseSerialGC -Xms128m -Xmx512m -XX:MetaspaceSize=64m -XX:TieredStopAtLevel=1 -Dspring.aot.enabled=true -jar E-commerce-0.0.1-SNAPSHOT.jar --server.port=${X_ZOHO_CATALYST_LISTEN_PORT}'",
   "build_path": "./target/app",
   "stack": "java25",
   "env_variables": {},
-  "memory": 512,
+  "memory": 1024,
   "scripts": {
     "preserve": "./mvnw clean package -DskipTests && java -Djarmode=tools -jar target/E-commerce-0.0.1-SNAPSHOT.jar extract --destination target/app",
     "predeploy": "./mvnw clean package -DskipTests && java -Djarmode=tools -jar target/E-commerce-0.0.1-SNAPSHOT.jar extract --destination target/app"
