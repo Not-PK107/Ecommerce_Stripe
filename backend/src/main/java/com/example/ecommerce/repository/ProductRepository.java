@@ -35,7 +35,9 @@ public class ProductRepository {
 
         this.dataStore = dataStore;
         this.catalystEnabled = catalystEnabled;
-        initDefaultLocalProducts();
+        if (!catalystEnabled) {
+            initDefaultLocalProducts();
+        }
     }
 
     public Product save(Product product) {
