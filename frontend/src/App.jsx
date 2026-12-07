@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "./api.js";
 import {
   addItemToCart,
+  getCachedProducts,
   getProductImage,
   getSavedCart,
   getSavedCheckoutDetails,
+  hydrateProducts,
   isValidEmail,
   isValidName,
   processCheckoutReturn,
   resolveCheckoutCustomer as resolveCheckoutCustomerRequest,
+  saveCachedProducts,
   syncCustomerCart,
   updateCartItemQuantity,
 } from "./storeUtils.js";
@@ -76,11 +79,13 @@ function Icon({ name, size = 20 }) {
   );
 }
 
-function App() {
+function App({ initialProductsRequest = null } = {}) {
   const initialCheckout = useMemo(() => getSavedCheckoutDetails(), []);
-  const [products, setProducts] = useState([]);
+  const initialCachedProducts = useMemo(() => getCachedProducts(), []);
+  const initialProductsRef = useRef(initialProductsRequest);
+  const [products, setProducts] = useState(initialCachedProducts);
   const [cart, setCart] = useState(getSavedCart);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(initialCachedProducts.length === 0);
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("Everything");
@@ -94,22 +99,33 @@ function App() {
   const [checkoutAddress, setCheckoutAddress] = useState(initialCheckout.address);
   const [checkoutPhone, setCheckoutPhone] = useState(initialCheckout.phone);
 
-  async function loadProducts({ showSpinner = true } = {}) {
+  async function loadProducts({ showSpinner = true, bypassCache = false, prefetched = null } = {}) {
     try {
       if (showSpinner) {
         setLoading(true);
       }
-      const items = await apiRequest("/api/products");
-      const list = Array.isArray(items) ? items : [];
-      const hydrated = list.map((item) => ({
-        ...item,
-        prodImage: getProductImage(item),
-      }));
+      let items;
+      if (prefetched) {
+        const result = await prefetched;
+        if (!result?.ok) {
+          throw result?.error || new Error("Could not load products.");
+        }
+        items = result.items;
+      } else {
+        items = await apiRequest("/api/products", bypassCache ? { cache: "no-store" } : {});
+      }
+      const hydrated = hydrateProducts(items);
       setProducts(hydrated);
+      saveCachedProducts(hydrated);
       setLoadError("");
       return hydrated;
     } catch (error) {
-      setLoadError(error.message);
+      setProducts((current) => {
+        if (current.length === 0) {
+          setLoadError(error.message);
+        }
+        return current;
+      });
       return [];
     } finally {
       setLoading(false);
@@ -123,35 +139,26 @@ function App() {
   }
 
   useEffect(() => {
-    let active = true;
+    const prefetched = initialProductsRef.current;
+    initialProductsRef.current = null;
 
-    async function initializeStorefront() {
-      await Promise.resolve();
-      if (!active) return;
+    void loadProducts({ showSpinner: false, prefetched });
 
-      void loadProducts({ showSpinner: false });
-
-      void processCheckoutReturn({
-        search: window.location.search,
-        pathname: window.location.pathname,
-        storage: window.localStorage,
-        history: window.history,
-        requestFn: apiRequest,
-        onCartCleared: () => setCart([]),
-        onProductsReload: () => loadProducts({ showSpinner: false }),
-        onNotice: (message, durationMs) => {
-          setNotice(message);
-          if (durationMs > 0) {
-            setTimeout(() => setNotice(""), durationMs);
-          }
-        },
-      });
-    }
-
-    void initializeStorefront();
-    return () => {
-      active = false;
-    };
+    void processCheckoutReturn({
+      search: window.location.search,
+      pathname: window.location.pathname,
+      storage: window.localStorage,
+      history: window.history,
+      requestFn: apiRequest,
+      onCartCleared: () => setCart([]),
+      onProductsReload: () => loadProducts({ showSpinner: false, bypassCache: true }),
+      onNotice: (message, durationMs) => {
+        setNotice(message);
+        if (durationMs > 0) {
+          setTimeout(() => setNotice(""), durationMs);
+        }
+      },
+    });
   }, []);
 
   // Sync cart to local storage for quick reload
@@ -360,8 +367,22 @@ function App() {
           </div>
 
           {loading ? (
-            <div className="state-card">
-              <span className="loader" /> Gathering the good things…
+            <div className="loading-shell" role="status" aria-live="polite">
+              <div className="loading-caption">
+                <span className="loader" /> Gathering the good things…
+              </div>
+              <div className="product-grid" aria-hidden="true">
+                {[0, 1, 2, 3].map((slot) => (
+                  <div className="product-card skeleton-card" key={slot}>
+                    <div className={`product-image image-tone-${slot} skeleton-block`} />
+                    <div className="product-info">
+                      <div className="skeleton-line skeleton-title" />
+                      <div className="skeleton-line skeleton-copy" />
+                      <div className="skeleton-line skeleton-meta" />
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           ) : loadError ? (
             <div className="state-card error-card">
@@ -381,7 +402,9 @@ function App() {
                       <img
                         src={getProductImage(product)}
                         alt={product.prodName}
-                        loading="lazy"
+                        loading={index < 4 ? "eager" : "lazy"}
+                        decoding="async"
+                        fetchPriority={index < 2 ? "high" : "auto"}
                         referrerPolicy="no-referrer"
                         onError={(event) => {
                           if (!event.currentTarget.dataset.retried) {

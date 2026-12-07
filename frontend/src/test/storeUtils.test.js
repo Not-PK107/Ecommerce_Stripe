@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   addItemToCart,
+  getCachedProducts,
   getProductImage,
   getSavedCart,
   getSavedCheckoutDetails,
@@ -9,6 +10,7 @@ import {
   isValidPhone,
   processCheckoutReturn,
   resolveCheckoutCustomer,
+  saveCachedProducts,
   syncCustomerCart,
   updateCartItemQuantity,
 } from "../storeUtils.js";
@@ -267,4 +269,19 @@ test("processCheckoutReturn clears state on success, keeps pending order on fail
   expect(cancelOutcome).toBe("cancelled");
   expect(cancelReplaced).toBe(true);
   expect(storageCancel.getItem("catalyst-shop-pending-order")).toBeNull();
+});
+
+test("saveCachedProducts and getCachedProducts enforce TTL and handle corrupted payloads", () => {
+  const storage = createMemoryStorage();
+  saveCachedProducts(
+    [{ productId: "p-1", prodName: "Desk Lamp", prodPrice: 2500, prodQuantity: 2 }],
+    storage,
+    1000,
+  );
+
+  expect(getCachedProducts(storage, 2000, 5000)).toHaveLength(1);
+  expect(getCachedProducts(storage, 7000, 5000)).toEqual([]);
+
+  const corrupted = createMemoryStorage({ "catalyst-shop-products-cache": "{bad-json" });
+  expect(getCachedProducts(corrupted, 2000, 5000)).toEqual([]);
 });

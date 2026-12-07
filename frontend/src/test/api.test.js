@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { apiRequest } from "../api.js";
+import { apiRequest, startProductsRequest } from "../api.js";
 
 test("apiRequest sends JSON header only when body is present and parses JSON response", async () => {
   const originalFetch = globalThis.fetch;
@@ -70,6 +70,29 @@ test("apiRequest falls back to plain-text body and handles network failures", as
       throw new TypeError("Failed to fetch");
     };
     await expect(apiRequest("/api/products")).rejects.toThrow(/Could not connect to the shop API/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("startProductsRequest wraps success and failure without rejecting", async () => {
+  const originalFetch = globalThis.fetch;
+
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify([{ productId: "p-1" }]), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  try {
+    const okResult = await startProductsRequest();
+    expect(okResult).toEqual({ ok: true, items: [{ productId: "p-1" }] });
+
+    globalThis.fetch = async () => {
+      throw new TypeError("Offline");
+    };
+    const errResult = await startProductsRequest();
+    expect(errResult.ok).toBe(false);
+    expect(errResult.error.message).toMatch(/Could not connect to the shop API/);
   } finally {
     globalThis.fetch = originalFetch;
   }

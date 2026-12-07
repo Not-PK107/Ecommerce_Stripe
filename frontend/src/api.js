@@ -40,3 +40,10 @@ export async function apiRequest(path, options = {}) {
   if (response.status === 204) return null;
   return response.json();
 }
+
+export function startProductsRequest() {
+  return apiRequest("/api/products").then(
+    (items) => ({ ok: true, items }),
+    (error) => ({ ok: false, error }),
+  );
+}

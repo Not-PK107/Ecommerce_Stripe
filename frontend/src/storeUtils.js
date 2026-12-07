@@ -84,6 +84,51 @@ export function isValidPhone(phone) {
   return /^\d{10}$/.test(phone.trim());
 }
 
+export const PRODUCTS_CACHE_KEY = "catalyst-shop-products-cache";
+export const PRODUCTS_CACHE_TTL_MS = 5 * 60 * 1000;
+
+export function hydrateProducts(items) {
+  if (!Array.isArray(items)) return [];
+  return items
+    .filter((item) => item && typeof item === "object" && typeof item.productId === "string")
+    .map((item) => ({
+      ...item,
+      prodImage: getProductImage(item),
+    }));
+}
+
+export function getCachedProducts(
+  storage = globalThis.window?.localStorage,
+  now = Date.now(),
+  ttlMs = PRODUCTS_CACHE_TTL_MS,
+) {
+  try {
+    const raw = JSON.parse(storage?.getItem(PRODUCTS_CACHE_KEY) || "null");
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.items)) {
+      return [];
+    }
+    if (typeof raw.timestamp !== "number" || now - raw.timestamp > ttlMs) {
+      return [];
+    }
+    return hydrateProducts(raw.items);
+  } catch {
+    return [];
+  }
+}
+
+export function saveCachedProducts(
+  items,
+  storage = globalThis.window?.localStorage,
+  now = Date.now(),
+) {
+  try {
+    if (!Array.isArray(items)) return;
+    storage?.setItem(PRODUCTS_CACHE_KEY, JSON.stringify({ timestamp: now, items }));
+  } catch {
+    // Ignore storage quota or serialization errors.
+  }
+}
+
 export function getSavedCart(storage = globalThis.window?.localStorage) {
   try {
     const saved = JSON.parse(storage?.getItem("catalyst-shop-cart") || "[]");

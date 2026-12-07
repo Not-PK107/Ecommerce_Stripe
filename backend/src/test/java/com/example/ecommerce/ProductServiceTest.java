@@ -7,13 +7,16 @@ import com.example.ecommerce.service.ProductService;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -108,5 +111,50 @@ class ProductServiceTest {
         assertEquals(12, updated.getProdQuantity());
 
         assertTrue(service.deleteProduct("prod-1"));
+    }
+
+    @Test
+    void getAllProducts_CachesWithinTtlAndInvalidatesOnWriteOrExpiry() {
+        ProductRepository repository = mock(ProductRepository.class);
+        AtomicLong nowNanos = new AtomicLong(1_000_000_000L);
+        ProductService service = new ProductService(repository, nowNanos::get, Duration.ofSeconds(60).toNanos());
+
+        Product item = Product.builder()
+                .productId("prod-1")
+                .prodName("Lamp")
+                .prodPrice(new BigDecimal("100.00"))
+                .prodQuantity(5)
+                .active(true)
+                .build();
+
+        when(repository.findAll()).thenReturn(List.of(item));
+        when(repository.findById("prod-1")).thenReturn(item);
+        when(repository.update(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(repository.save(any(Product.class))).thenReturn(item);
+        when(repository.deleteById("prod-1")).thenReturn(true);
+
+        // First call loads from repository; second call within TTL hits cache
+        assertEquals(1, service.getAllProducts().size());
+        assertEquals(1, service.getAllProducts().size());
+        verify(repository, times(1)).findAll();
+
+        // Advance clock past TTL -> reloads from repository
+        nowNanos.addAndGet(Duration.ofSeconds(61).toNanos());
+        service.getAllProducts();
+        verify(repository, times(2)).findAll();
+
+        // Stock deduction invalidates cache -> next read reloads
+        service.deductStock("prod-1", 1);
+        service.getAllProducts();
+        verify(repository, times(3)).findAll();
+
+        // Add/delete invalidates cache -> next read reloads
+        service.addProduct(item);
+        service.getAllProducts();
+        verify(repository, times(4)).findAll();
+
+        service.deleteProduct("prod-1");
+        service.getAllProducts();
+        verify(repository, times(5)).findAll();
     }
 }

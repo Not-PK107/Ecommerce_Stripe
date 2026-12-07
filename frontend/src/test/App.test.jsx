@@ -403,4 +403,31 @@ describe("App integration", () => {
     expect(window.localStorage.getItem("catalyst-shop-pending-order")).toBe("ord-fallback-55");
     expect(replaceState).not.toHaveBeenCalled();
   });
+
+  test("renders cached products immediately while refreshing in background and accepts prefetched products", async () => {
+    window.localStorage.setItem(
+      "catalyst-shop-products-cache",
+      JSON.stringify({
+        timestamp: Date.now(),
+        items: [SAMPLE_PRODUCTS[0]],
+      }),
+    );
+
+    const { calls } = createFetchMock(async (url) => {
+      if (url === "/api/products") return jsonResponse(SAMPLE_PRODUCTS);
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    const { unmount } = render(<App />);
+    expect(screen.getByText("Desk Lamp")).toBeInTheDocument();
+    await screen.findByText("Stoneware Mug");
+    expect(calls.filter((c) => c.url === "/api/products")).toHaveLength(1);
+    unmount();
+
+    window.localStorage.clear();
+    const prefetched = Promise.resolve({ ok: true, items: SAMPLE_PRODUCTS });
+    render(<App initialProductsRequest={prefetched} />);
+    await screen.findByText("Desk Lamp");
+    expect(calls.filter((c) => c.url === "/api/products")).toHaveLength(1);
+  });
 });

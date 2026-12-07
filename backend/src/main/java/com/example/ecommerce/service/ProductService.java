@@ -3,25 +3,64 @@ package com.example.ecommerce.service;
 import com.example.ecommerce.model.Product;
 import com.example.ecommerce.exception.ResourceNotFoundException;
 import com.example.ecommerce.repository.ProductRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.function.LongSupplier;
 
 @Service
 public class ProductService {
 
-    private final ProductRepository productRepository;
+    static final long DEFAULT_CACHE_TTL_NANOS = Duration.ofSeconds(60).toNanos();
 
+    private final ProductRepository productRepository;
+    private final LongSupplier nanoClock;
+    private final long cacheTtlNanos;
+    private final Object cacheLock = new Object();
+    private volatile CachedProducts cachedProducts;
+
+    @Autowired
     public ProductService(ProductRepository productRepository) {
+        this(productRepository, System::nanoTime, DEFAULT_CACHE_TTL_NANOS);
+    }
+
+    public ProductService(ProductRepository productRepository, LongSupplier nanoClock, long cacheTtlNanos) {
         this.productRepository = productRepository;
+        this.nanoClock = nanoClock;
+        this.cacheTtlNanos = Math.max(0L, cacheTtlNanos);
     }
 
     public Product addProduct(Product product) {
-        return productRepository.save(product);
+        Product saved = productRepository.save(product);
+        invalidateCache();
+        return saved;
     }
 
     public List<Product> getAllProducts() {
-        return productRepository.findAll();
+        if (cacheTtlNanos <= 0L) {
+            return productRepository.findAll();
+        }
+        long now = nanoClock.getAsLong();
+        CachedProducts snapshot = cachedProducts;
+        if (snapshot != null && (now - snapshot.loadedAtNanos()) < cacheTtlNanos) {
+            return snapshot.products();
+        }
+        synchronized (cacheLock) {
+            now = nanoClock.getAsLong();
+            snapshot = cachedProducts;
+            if (snapshot != null && (now - snapshot.loadedAtNanos()) < cacheTtlNanos) {
+                return snapshot.products();
+            }
+            List<Product> fresh = List.copyOf(productRepository.findAll());
+            cachedProducts = new CachedProducts(fresh, nanoClock.getAsLong());
+            return fresh;
+        }
+    }
+
+    public void invalidateCache() {
+        cachedProducts = null;
     }
 
     public Product getProductById(String productId) {
@@ -44,7 +83,9 @@ public class ProductService {
         existing.setProdQuantity(updatedProduct.getProdQuantity());
         existing.setProdImage(updatedProduct.getProdImage());
         existing.setProdCategory(updatedProduct.getProdCategory());
-        return productRepository.update(existing);
+        Product updated = productRepository.update(existing);
+        invalidateCache();
+        return updated;
     }
 
     public synchronized Product deductStock(String productId, int quantity) {
@@ -55,7 +96,9 @@ public class ProductService {
         int currentQty = existing.getProdQuantity();
         int newQty = Math.max(0, currentQty - quantity);
         existing.setProdQuantity(newQty);
-        return productRepository.update(existing);
+        Product updated = productRepository.update(existing);
+        invalidateCache();
+        return updated;
     }
 
     public synchronized Product restoreStock(String productId, int quantity) {
@@ -64,10 +107,19 @@ public class ProductService {
         }
         Product existing = getActiveProductOrThrow(productId);
         existing.setProdQuantity(Math.addExact(existing.getProdQuantity(), quantity));
-        return productRepository.update(existing);
+        Product updated = productRepository.update(existing);
+        invalidateCache();
+        return updated;
     }
 
     public boolean deleteProduct(String productId) {
-        return productRepository.deleteById(productId);
+        boolean deleted = productRepository.deleteById(productId);
+        if (deleted) {
+            invalidateCache();
+        }
+        return deleted;
+    }
+
+    private record CachedProducts(List<Product> products, long loadedAtNanos) {
     }
 }

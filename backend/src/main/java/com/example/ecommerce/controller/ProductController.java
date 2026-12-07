@@ -4,6 +4,7 @@ import com.example.ecommerce.model.Product;
 import com.example.ecommerce.exception.ResourceNotFoundException;
 import com.example.ecommerce.service.ProductService;
 import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/products")
@@ -36,7 +38,11 @@ public class ProductController {
 
     @GetMapping
     public ResponseEntity<List<Product>> getAllProducts() {
-        return ResponseEntity.ok(productService.getAllProducts());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(15, TimeUnit.SECONDS)
+                        .cachePublic()
+                        .staleWhileRevalidate(60, TimeUnit.SECONDS))
+                .body(productService.getAllProducts());
     }
 
     @GetMapping("/{id}")
