@@ -1,11 +1,13 @@
 import { expect, test } from "vitest";
 import {
   addItemToCart,
+  FALLBACK_PRODUCT_IMAGE,
   getCachedProducts,
   getProductImage,
   getSavedCart,
   getSavedCheckoutDetails,
   getUnsplashSrcSet,
+  handleProductImageError,
   hydrateProducts,
   isValidEmail,
   isValidName,
@@ -46,13 +48,14 @@ test("validation helpers validate email, name, and 10-digit phone", () => {
   expect(isValidPhone("98765abcde")).toBe(false);
 });
 
-test("getProductImage prioritizes ROWID map, then valid HTTP URL, then name heuristics", () => {
+test("getProductImage prioritizes backend prodImage, then name heuristics, then inline fallback", () => {
   expect(
     getProductImage({
       productId: "89157000000053001",
-      prodImage: "https://example.com/custom.jpg",
+      prodName: "Samsung S24 Ultra",
+      prodImage: "https://image-stripe-development.zohostratus.in/products/89157000000053001/abc.jpg",
     }),
-  ).toContain("1610945265064");
+  ).toBe("https://image-stripe-development.zohostratus.in/products/89157000000053001/abc.jpg");
   expect(
     getProductImage({
       productId: "999",
@@ -67,10 +70,27 @@ test("getProductImage prioritizes ROWID map, then valid HTTP URL, then name heur
       prodImage: "https://www.google.com/search?q=mac",
     }),
   ).toContain("1611186871348");
-  expect(getProductImage({ productId: "999", prodName: "Ceramic Mug" })).toBe("");
+  expect(getProductImage({ productId: "999", prodName: "Ceramic Mug" })).toBe(
+    FALLBACK_PRODUCT_IMAGE,
+  );
   expect(getProductImage({ productId: "999", prodName: "16GB RAM Module" })).toContain(
     "1562976540",
   );
+});
+
+test("handleProductImageError swaps src to inline fallback and clears srcset", () => {
+  const attrs = new Map([["srcset", "https://example.com/a.jpg 400w"]]);
+  const img = {
+    src: "https://example.com/broken.jpg",
+    dataset: {},
+    removeAttribute(name) {
+      attrs.delete(name);
+    },
+  };
+  handleProductImageError({ currentTarget: img });
+  expect(img.src).toBe(FALLBACK_PRODUCT_IMAGE);
+  expect(img.dataset.fallbackApplied).toBe("1");
+  expect(attrs.has("srcset")).toBe(false);
 });
 
 test("getSavedCart and getSavedCheckoutDetails safely handle corrupted or invalid storage", () => {

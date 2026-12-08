@@ -7,27 +7,28 @@ const RAM_IMAGE =
 const IPHONE_IMAGE =
   "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80";
 
-export const PRODUCT_IMAGE_MAP = {
-  "89157000000053001": SAMSUNG_IMAGE,
-  "89157000000083004": MACBOOK_IMAGE,
-  "89157000000083005": RAM_IMAGE,
-  "89157000000114003": IPHONE_IMAGE,
-};
+export const FALLBACK_PRODUCT_IMAGE =
+  "data:image/svg+xml;charset=UTF-8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="432" viewBox="0 0 400 432">' +
+      '<rect width="400" height="432" fill="#f3f4f6"/>' +
+      '<rect x="130" y="136" width="140" height="120" rx="14" fill="#e5e7eb" stroke="#9ca3af" stroke-width="4"/>' +
+      '<circle cx="170" cy="176" r="14" fill="#9ca3af"/>' +
+      '<path d="M142 238l38-42 28 30 22-22 28 34z" fill="#9ca3af"/>' +
+      '<text x="200" y="294" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" fill="#6b7280">Image unavailable</text>' +
+      "</svg>",
+  );
 
 export function getProductImage(product) {
-  const id = product?.productId ? String(product.productId).trim() : "";
   const name = (product?.prodName || "").toLowerCase();
-
-  if (id && PRODUCT_IMAGE_MAP[id]) {
-    return PRODUCT_IMAGE_MAP[id];
-  }
+  const rawImage = typeof product?.prodImage === "string" ? product.prodImage.trim() : "";
 
   if (
-    product?.prodImage &&
-    product.prodImage.trim().startsWith("http") &&
-    !product.prodImage.includes("google.com/search")
+    rawImage &&
+    (rawImage.startsWith("http") || rawImage.startsWith("data:image/")) &&
+    !rawImage.includes("google.com/search")
   ) {
-    return product.prodImage.trim();
+    return rawImage;
   }
 
   if (name.includes("iphone") || name.includes("16 pro") || name.includes("16 pro max")) {
@@ -63,7 +64,15 @@ export function getProductImage(product) {
     return RAM_IMAGE;
   }
 
-  return "";
+  return FALLBACK_PRODUCT_IMAGE;
+}
+
+export function handleProductImageError(event) {
+  const img = event?.currentTarget;
+  if (!img || img.dataset.fallbackApplied) return;
+  img.dataset.fallbackApplied = "1";
+  img.removeAttribute("srcset");
+  img.src = FALLBACK_PRODUCT_IMAGE;
 }
 
 export function getUnsplashSrcSet(imageUrl) {

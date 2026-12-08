@@ -156,6 +156,9 @@ public class ProductRepository {
         fields.put("prodPrice", product.getProdPrice());
         fields.put("prodQuantity", product.getProdQuantity());
         fields.put("prodImage", product.getProdImage());
+        if (product.getProdImageKey() != null && !product.getProdImageKey().isBlank()) {
+            fields.put("prodImageKey", product.getProdImageKey());
+        }
         fields.put("prodCategory", product.getProdCategory());
         fields.put("active", product.isActive());
         return fields;
@@ -168,6 +171,7 @@ public class ProductRepository {
         if (product.getProdPrice() != null) fields.put("prodPrice", product.getProdPrice());
         fields.put("prodQuantity", product.getProdQuantity());
         if (product.getProdImage() != null) fields.put("prodImage", product.getProdImage());
+        if (product.getProdImageKey() != null) fields.put("prodImageKey", product.getProdImageKey());
         if (product.getProdCategory() != null) fields.put("prodCategory", product.getProdCategory());
         fields.put("active", product.isActive());
         return fields;
@@ -190,6 +194,7 @@ public class ProductRepository {
             image = resolveDefaultImage(product.getProductId(), product.getProdName());
         }
         product.setProdImage(image);
+        product.setProdImageKey(CatalystDataStoreService.getString(row, "prodImageKey"));
         product.setProdCategory(CatalystDataStoreService.getString(row, "prodCategory"));
         product.setActive(CatalystDataStoreService.getBoolean(row, "active", true));
 

@@ -8,6 +8,7 @@ import {
   getSavedCart,
   getSavedCheckoutDetails,
   getUnsplashSrcSet,
+  handleProductImageError,
   hydrateProducts,
   isValidEmail,
   isValidName,
@@ -476,16 +477,7 @@ function App({ initialProductsRequest = null } = {}) {
                             decoding="async"
                             fetchPriority={index < 2 ? "high" : "auto"}
                             referrerPolicy="no-referrer"
-                            onError={(event) => {
-                              if (!event.currentTarget.dataset.retried) {
-                                event.currentTarget.dataset.retried = "1";
-                                event.currentTarget.removeAttribute("srcset");
-                                event.currentTarget.src =
-                                  "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?auto=format&fit=crop&w=800&q=80";
-                              } else {
-                                event.currentTarget.style.display = "none";
-                              }
-                            }}
+                            onError={handleProductImageError}
                           />
                         )}
                       </button>
@@ -630,15 +622,7 @@ function App({ initialProductsRequest = null } = {}) {
                             src={getProductImage(item)}
                             alt=""
                             referrerPolicy="no-referrer"
-                            onError={(event) => {
-                              if (!event.currentTarget.dataset.retried) {
-                                event.currentTarget.dataset.retried = "1";
-                                event.currentTarget.src =
-                                  "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?auto=format&fit=crop&w=800&q=80";
-                              } else {
-                                event.currentTarget.style.display = "none";
-                              }
-                            }}
+                            onError={handleProductImageError}
                           />
                         )}
                       </div>
@@ -922,6 +906,7 @@ function App({ initialProductsRequest = null } = {}) {
                     src={getProductImage(selectedProduct)}
                     alt={selectedProduct.prodName}
                     referrerPolicy="no-referrer"
+                    onError={handleProductImageError}
                   />
                 )}
               </div>

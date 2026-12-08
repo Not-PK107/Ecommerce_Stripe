@@ -30,6 +30,8 @@ public class Product {
     @NotBlank(message = "Product image URL is required")
     private String prodImage;
 
+    private String prodImageKey;
+
     @NotBlank(message = "Category cannot be empty")
     private String prodCategory;
 
