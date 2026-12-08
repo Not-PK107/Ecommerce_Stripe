@@ -542,39 +542,6 @@ function App({ initialProductsRequest = null } = {}) {
           <span className="footer-copy">Everyday, considered. Secure INR checkout via Stripe.</span>
         </div>
 
-        <div className="footer-links">
-          <button
-            type="button"
-            className="footer-policy-button"
-            onClick={() => setPrivacyOpen(true)}
-          >
-            <Icon name="shield" size={15} />
-            Privacy Policy
-          </button>
-
-          <a
-            className="crafted-badge"
-            href="https://catalyst.zoho.com/pricing.html"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Crafted with Catalyst — Zoho Catalyst subscriptions and pricing"
-          >
-            <svg
-              className="slate-logo"
-              aria-hidden="true"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-            >
-              <path d="M12 2 21 7.2v9.6L12 22 3 16.8V7.2L12 2Z" fill="#344a3a" />
-              <path d="M12 6.2 17.5 9.4 12 12.6 6.5 9.4 12 6.2Z" fill="#f6f5f0" />
-              <path d="M7 12.2 12 15.1 17 12.2v2.4L12 17.5 7 14.6v-2.4Z" fill="#bd805c" />
-            </svg>
-            <span>Crafted with</span>
-            <strong>Catalyst</strong>
-          </a>
-        </div>
       </footer>
 
       {notice && (
