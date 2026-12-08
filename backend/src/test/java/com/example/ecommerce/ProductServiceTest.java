@@ -181,11 +181,13 @@ class ProductServiceTest {
                 .active(true)
                 .build();
 
-        CountDownLatch refreshDone = new CountDownLatch(1);
+        CountDownLatch refreshStarted = new CountDownLatch(1);
+        CountDownLatch allowRefreshFinish = new CountDownLatch(1);
         when(repository.findAll())
                 .thenReturn(List.of(initial))
                 .thenAnswer(inv -> {
-                    refreshDone.countDown();
+                    refreshStarted.countDown();
+                    assertTrue(allowRefreshFinish.await(2, TimeUnit.SECONDS));
                     return List.of(refreshed);
                 });
 
@@ -195,8 +197,9 @@ class ProductServiceTest {
         // Advance past TTL -> returns stale immediately and triggers a single background refresh
         nowNanos.addAndGet(Duration.ofSeconds(61).toNanos());
         assertEquals("Lamp", service.getAllProducts().get(0).getProdName());
+        assertTrue(refreshStarted.await(2, TimeUnit.SECONDS));
         assertEquals("Lamp", service.getAllProducts().get(0).getProdName());
-        assertTrue(refreshDone.await(2, TimeUnit.SECONDS));
+        allowRefreshFinish.countDown();
 
         // Wait briefly for cache swap after refresh latch
         long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();

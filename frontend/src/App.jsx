@@ -541,7 +541,6 @@ function App({ initialProductsRequest = null } = {}) {
           <span className="footer-title">catalyst shop</span>
           <span className="footer-copy">Everyday, considered. Secure INR checkout via Stripe.</span>
         </div>
-
       </footer>
 
       {notice && (
