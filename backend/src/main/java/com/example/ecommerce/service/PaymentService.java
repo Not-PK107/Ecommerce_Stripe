@@ -17,8 +17,8 @@ import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
 import com.stripe.param.checkout.SessionCreateParams;
 import com.stripe.param.checkout.SessionListParams;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -32,7 +32,6 @@ import java.util.Optional;
 import java.util.Set;
 
 @Service
-@RequiredArgsConstructor
 public class PaymentService {
 
     private static final Set<String> PENDING_STATUSES = Set.of("PENDING", "PENDING_PAYMENT");
@@ -42,6 +41,15 @@ public class PaymentService {
     private final StripeClient stripeClient;
     private final OrderService orderService;
     private final PaymentRepository paymentRepository;
+
+    public PaymentService(
+            @Lazy StripeClient stripeClient,
+            OrderService orderService,
+            PaymentRepository paymentRepository) {
+        this.stripeClient = stripeClient;
+        this.orderService = orderService;
+        this.paymentRepository = paymentRepository;
+    }
 
     @Value("${stripe.webhook-secret:}")
     private String stripeWebhookSecret;

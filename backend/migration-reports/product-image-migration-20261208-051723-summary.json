@@ -1,0 +1,92 @@
+{
+  "totalProducts" : 9,
+  "migratedCount" : 0,
+  "skippedCount" : 9,
+  "recoveredKeyCount" : 0,
+  "manualReviewCount" : 0,
+  "failedCount" : 0,
+  "rollbackLogPath" : "/Users/pritesh-si3809/IdeaProjects/Ecommerce_Stripe/backend/migration-reports/product-image-migration-20261208-051723.jsonl",
+  "summaryReportPath" : "/Users/pritesh-si3809/IdeaProjects/Ecommerce_Stripe/backend/migration-reports/product-image-migration-20261208-051723-summary.json",
+  "records" : [ {
+    "productId" : "89157000000053001",
+    "prodName" : "Samsung S24 Ultra",
+    "originalUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000053001/69968ca7-9d7f-493d-9a16-bbf68f3914b0.jpg",
+    "newStratusUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000053001/69968ca7-9d7f-493d-9a16-bbf68f3914b0.jpg",
+    "prodImageKey" : "products/89157000000053001/69968ca7-9d7f-493d-9a16-bbf68f3914b0.jpg",
+    "status" : "SKIPPED",
+    "message" : "Already migrated and verified in Stratus",
+    "timestamp" : "2026-12-08T05:17:23.226057Z"
+  }, {
+    "productId" : "89157000000083004",
+    "prodName" : "MacBook M1 Pro",
+    "originalUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000083004/bcf9bf57-2570-4239-932d-56aaca35ab87.jpg",
+    "newStratusUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000083004/bcf9bf57-2570-4239-932d-56aaca35ab87.jpg",
+    "prodImageKey" : "products/89157000000083004/bcf9bf57-2570-4239-932d-56aaca35ab87.jpg",
+    "status" : "SKIPPED",
+    "message" : "Already migrated and verified in Stratus",
+    "timestamp" : "2026-12-08T05:17:23.389792Z"
+  }, {
+    "productId" : "89157000000083005",
+    "prodName" : "DDR 2 RAM ",
+    "originalUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000083005/158878a7-cfb0-40ba-aa9f-6ed8a74ae095.jpg",
+    "newStratusUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000083005/158878a7-cfb0-40ba-aa9f-6ed8a74ae095.jpg",
+    "prodImageKey" : "products/89157000000083005/158878a7-cfb0-40ba-aa9f-6ed8a74ae095.jpg",
+    "status" : "SKIPPED",
+    "message" : "Already migrated and verified in Stratus",
+    "timestamp" : "2026-12-08T05:17:23.519531Z"
+  }, {
+    "productId" : "89157000000114003",
+    "prodName" : "Iphone 16 Pro max",
+    "originalUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000114003/539c89c1-232c-4d02-a6c3-4357f04956fd.jpg",
+    "newStratusUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000114003/539c89c1-232c-4d02-a6c3-4357f04956fd.jpg",
+    "prodImageKey" : "products/89157000000114003/539c89c1-232c-4d02-a6c3-4357f04956fd.jpg",
+    "status" : "SKIPPED",
+    "message" : "Already migrated and verified in Stratus",
+    "timestamp" : "2026-12-08T05:17:23.637315Z"
+  }, {
+    "productId" : "89157000000242001",
+    "prodName" : "Sony WH-1000XM5 Headphones",
+    "originalUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000242001/d4d14718-c885-4461-84ce-14b589121f68.jpg",
+    "newStratusUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000242001/d4d14718-c885-4461-84ce-14b589121f68.jpg",
+    "prodImageKey" : "products/89157000000242001/d4d14718-c885-4461-84ce-14b589121f68.jpg",
+    "status" : "SKIPPED",
+    "message" : "Already migrated and verified in Stratus",
+    "timestamp" : "2026-12-08T05:17:23.760332Z"
+  }, {
+    "productId" : "89157000000242002",
+    "prodName" : "Apple iPad Air M2",
+    "originalUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000242002/d9fc0555-84d1-4004-a108-231cc107f176.jpg",
+    "newStratusUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000242002/d9fc0555-84d1-4004-a108-231cc107f176.jpg",
+    "prodImageKey" : "products/89157000000242002/d9fc0555-84d1-4004-a108-231cc107f176.jpg",
+    "status" : "SKIPPED",
+    "message" : "Already migrated and verified in Stratus",
+    "timestamp" : "2026-12-08T05:17:23.875887Z"
+  }, {
+    "productId" : "89157000000242003",
+    "prodName" : "Apple Watch Series 10",
+    "originalUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000242003/3081b539-989a-4861-99ba-cd5eccee8bdc.jpg",
+    "newStratusUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000242003/3081b539-989a-4861-99ba-cd5eccee8bdc.jpg",
+    "prodImageKey" : "products/89157000000242003/3081b539-989a-4861-99ba-cd5eccee8bdc.jpg",
+    "status" : "SKIPPED",
+    "message" : "Already migrated and verified in Stratus",
+    "timestamp" : "2026-12-08T05:17:23.987163Z"
+  }, {
+    "productId" : "89157000000242004",
+    "prodName" : "Keychron K2 Mechanical Keyboard",
+    "originalUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000242004/be49077d-288f-4c5e-91b3-a2881f529550.jpg",
+    "newStratusUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000242004/be49077d-288f-4c5e-91b3-a2881f529550.jpg",
+    "prodImageKey" : "products/89157000000242004/be49077d-288f-4c5e-91b3-a2881f529550.jpg",
+    "status" : "SKIPPED",
+    "message" : "Already migrated and verified in Stratus",
+    "timestamp" : "2026-12-08T05:17:24.105897Z"
+  }, {
+    "productId" : "89157000000242005",
+    "prodName" : "Wireless ANC Earbuds",
+    "originalUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000242005/f2d1370c-38d5-4d41-85fc-5fc980b32891.jpg",
+    "newStratusUrl" : "https://image-stripe-development.zohostratus.in/products/89157000000242005/f2d1370c-38d5-4d41-85fc-5fc980b32891.jpg",
+    "prodImageKey" : "products/89157000000242005/f2d1370c-38d5-4d41-85fc-5fc980b32891.jpg",
+    "status" : "SKIPPED",
+    "message" : "Already migrated and verified in Stratus",
+    "timestamp" : "2026-12-08T05:17:24.209637Z"
+  } ]
+}
