@@ -8,6 +8,7 @@
 [![Crafted with Catalyst](https://img.shields.io/badge/Crafted%20with-Catalyst-2c4132?style=flat&logo=zoho&logoColor=white)](https://catalyst.zoho.com/pricing.html)
 
 
+
 ## Architecture
 
 - **`frontend/` (Zoho Catalyst Slate):** React 19 + Vite 6 storefront with category filtering, search, price sorting, quick-view modal, persistent `localStorage` bag, and guest checkout.
@@ -63,7 +64,8 @@ This repository is split into two independent Catalyst services: **`backend/`** 
    catalyst login
    ```
 2. **Create the 7 Catalyst DataStore tables** in your project (`Development` and `Production` when promoted):
-   - `Product`: `prodName`, `prodDescription`, `prodPrice`, `prodQuantity`, `prodImage`, `prodCategory`, `active`
+   - `Product`: `prodName`, `prodDescription`, `prodPrice`, `prodQuantity`, `prodImage`, `prodCategory`, `active`,`prodImagekey `
+   
    - `Cartitem`: `customerId`, `productId`, `prodName`, `prodPrice`, `quantity`, `subtotal`
    - `Customer`: `customerName`, `email`, `phone`, `address`, `createdAt`
    - `Orders`: `customerId`, `totalAmount`, `orderStatus`, `orderDate`
@@ -116,11 +118,10 @@ This repository is split into two independent Catalyst services: **`backend/`** 
 3. **Configure Stripe Webhook:** In the Stripe Dashboard, create a webhook endpoint pointing to `https://<appsail-subdomain>/api/payments/webhook` subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, and `checkout.session.async_payment_failed`, and store its signing secret in `STRIPE_WEBHOOK_SECRET` on AppSail.
 4. **Promote to Production (after verifying Development):** Promote DataStore tables and environment variables to Production in Catalyst, update `VITE_API_BASE_URL` and `ZOHO_CATALYST_ENVIRONMENT=Production`, then deploy with `--production -ni`.
 
-## Security
 
-- [Security Policy](SECURITY.md)
-- [Zoho Catalyst Consumer Support](https://docs.zohocatalyst.com/help/contact-support.html)
 
 ## Documentation
 
 - [Changelog](CHANGELOG.md) — Release history
+
+## Licence 
