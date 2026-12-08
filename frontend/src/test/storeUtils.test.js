@@ -53,7 +53,8 @@ test("getProductImage prioritizes backend prodImage, then name heuristics, then 
     getProductImage({
       productId: "89157000000053001",
       prodName: "Samsung S24 Ultra",
-      prodImage: "https://image-stripe-development.zohostratus.in/products/89157000000053001/abc.jpg",
+      prodImage:
+        "https://image-stripe-development.zohostratus.in/products/89157000000053001/abc.jpg",
     }),
   ).toBe("https://image-stripe-development.zohostratus.in/products/89157000000053001/abc.jpg");
   expect(
