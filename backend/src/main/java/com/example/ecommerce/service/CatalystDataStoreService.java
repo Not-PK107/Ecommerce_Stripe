@@ -41,15 +41,25 @@ public class CatalystDataStoreService {
      * Fetches all rows from a Catalyst DataStore table using SDK pagination ({@code getPagedRows}).
      */
     public List<ZCRowObject> getAllRows(String tableName) {
+        long totalStartNanos = System.nanoTime();
         ZCTable table = getTable(tableName);
+        long getTableNanos = System.nanoTime() - totalStartNanos;
         try {
             List<ZCRowObject> allRows = new ArrayList<>();
             String nextToken = null;
             ZCRowPagedResponse page;
+            int pageCount = 0;
             do {
                 String previousToken = nextToken;
+                long pageStartNanos = System.nanoTime();
                 page = table.getPagedRows(nextToken, DEFAULT_PAGE_SIZE);
-                if (page != null && page.getRows() != null) {
+                pageCount++;
+                int pageSize = (page != null && page.getRows() != null) ? page.getRows().size() : 0;
+                if (logger.isDebugEnabled()) {
+                    logger.debug("DataStore getPagedRows(table={}, page={}, rows={}) took {} ms",
+                            tableName, pageCount, pageSize, (System.nanoTime() - pageStartNanos) / 1_000_000.0);
+                }
+                if (pageSize > 0) {
                     allRows.addAll(page.getRows());
                 }
                 nextToken = page != null ? page.getNextToken() : null;
@@ -59,6 +69,11 @@ public class CatalystDataStoreService {
                     break;
                 }
             } while (page != null && page.moreRecordsAvailable());
+            if (logger.isDebugEnabled()) {
+                logger.debug("DataStore getAllRows(table={}, totalRows={}, pages={}, getTableMs={}) completed in {} ms",
+                        tableName, allRows.size(), pageCount, getTableNanos / 1_000_000.0,
+                        (System.nanoTime() - totalStartNanos) / 1_000_000.0);
+            }
             return allRows;
         } catch (Exception ex) {
             throw new IllegalStateException("Failed to fetch rows from Catalyst table '" + tableName + "'", ex);

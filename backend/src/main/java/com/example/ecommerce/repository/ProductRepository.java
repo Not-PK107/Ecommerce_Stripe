@@ -87,13 +87,21 @@ public class ProductRepository {
         }
 
         try {
+            long fetchStartNanos = System.nanoTime();
             List<ZCRowObject> rows = dataStore.getAllRows(TABLE_NAME);
-            List<Product> products = new ArrayList<>();
+            long mapStartNanos = System.nanoTime();
+            List<Product> products = new ArrayList<>(rows.size());
             for (ZCRowObject row : rows) {
                 Product product = mapRowToProduct(row);
                 if (product != null && product.isActive()) {
                     products.add(product);
                 }
+            }
+            if (logger.isDebugEnabled()) {
+                logger.debug("ProductRepository.findAll: dataStore={} ms, mapping={} ms, activeProducts={}/{}",
+                        (mapStartNanos - fetchStartNanos) / 1_000_000.0,
+                        (System.nanoTime() - mapStartNanos) / 1_000_000.0,
+                        products.size(), rows.size());
             }
             return products;
         } catch (Exception ex) {

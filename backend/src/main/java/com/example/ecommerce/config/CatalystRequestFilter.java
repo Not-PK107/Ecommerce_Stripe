@@ -53,11 +53,16 @@ public class CatalystRequestFilter extends OncePerRequestFilter {
 
         try {
             if (hasAppSailHeaders && (preferAppSailHeaders || !hasOAuthProject)) {
+                long sdkStartNanos = System.nanoTime();
                 CatalystSDK.init((AuthHeaderProvider) request::getHeader);
                 ZCProject requestProject = ZCProject.initProject("", ZCUserScope.ADMIN);
                 CatalystRequestContext.setCurrentProject(requestProject);
                 if (ZCThreadLocal.getValue("user_type") == null) {
                     ZCThreadLocal.putValue("user_type", "admin");
+                }
+                if (logger.isDebugEnabled()) {
+                    logger.debug("Catalyst AppSail per-request SDK init for {} completed in {} ms",
+                            request.getRequestURI(), (System.nanoTime() - sdkStartNanos) / 1_000_000.0);
                 }
             } else if (hasOAuthProject) {
                 ZCThreadLocal.putValue("user_type", "admin");

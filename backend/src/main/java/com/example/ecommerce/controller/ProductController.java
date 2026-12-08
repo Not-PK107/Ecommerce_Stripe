@@ -4,6 +4,8 @@ import com.example.ecommerce.model.Product;
 import com.example.ecommerce.exception.ResourceNotFoundException;
 import com.example.ecommerce.service.ProductService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +25,7 @@ import java.util.concurrent.TimeUnit;
 @RequestMapping("/api/products")
 public class ProductController {
 
+    private static final Logger logger = LoggerFactory.getLogger(ProductController.class);
     private final ProductService productService;
 
     public ProductController(ProductService productService) {
@@ -38,11 +41,17 @@ public class ProductController {
 
     @GetMapping
     public ResponseEntity<List<Product>> getAllProducts() {
+        long startNanos = System.nanoTime();
+        List<Product> products = productService.getAllProducts();
+        if (logger.isDebugEnabled()) {
+            logger.debug("GET /api/products served {} items in {} ms",
+                    products.size(), (System.nanoTime() - startNanos) / 1_000_000.0);
+        }
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(15, TimeUnit.SECONDS)
                         .cachePublic()
                         .staleWhileRevalidate(60, TimeUnit.SECONDS))
-                .body(productService.getAllProducts());
+                .body(products);
     }
 
     @GetMapping("/{id}")

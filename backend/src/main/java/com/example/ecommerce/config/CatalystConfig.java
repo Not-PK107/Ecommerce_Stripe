@@ -127,10 +127,12 @@ public class CatalystConfig {
                 requiredRefreshToken
         );
 
+        long startNanos = System.nanoTime();
         ZCProject project = ZCProject.initProject(config, true, String.valueOf(parsedProjectId));
         ZCThreadLocal.putValue("user_type", "admin");
-        logger.info("Initialized Zoho Catalyst Java SDK for projectId={} environment={} domain={}",
-                parsedProjectId, normalizedEnvironment, normalizedDomain);
+        long initMs = (System.nanoTime() - startNanos) / 1_000_000L;
+        logger.info("Initialized Zoho Catalyst Java SDK for projectId={} environment={} domain={} in {} ms",
+                parsedProjectId, normalizedEnvironment, normalizedDomain, initMs);
         return project;
     }
 

@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -117,7 +119,7 @@ class ProductServiceTest {
     void getAllProducts_CachesWithinTtlAndInvalidatesOnWriteOrExpiry() {
         ProductRepository repository = mock(ProductRepository.class);
         AtomicLong nowNanos = new AtomicLong(1_000_000_000L);
-        ProductService service = new ProductService(repository, nowNanos::get, Duration.ofSeconds(60).toNanos());
+        ProductService service = new ProductService(repository, nowNanos::get, Duration.ofSeconds(60).toNanos(), false);
 
         Product item = Product.builder()
                 .productId("prod-1")
@@ -156,5 +158,52 @@ class ProductServiceTest {
         service.deleteProduct("prod-1");
         service.getAllProducts();
         verify(repository, times(5)).findAll();
+    }
+
+    @Test
+    void getAllProducts_StaleWhileRevalidateReturnsImmediatelyAndDeduplicatesRefresh() throws Exception {
+        ProductRepository repository = mock(ProductRepository.class);
+        AtomicLong nowNanos = new AtomicLong(1_000_000_000L);
+        ProductService service = new ProductService(repository, nowNanos::get, Duration.ofSeconds(60).toNanos(), true);
+
+        Product initial = Product.builder()
+                .productId("prod-1")
+                .prodName("Lamp")
+                .prodPrice(new BigDecimal("100.00"))
+                .prodQuantity(5)
+                .active(true)
+                .build();
+        Product refreshed = Product.builder()
+                .productId("prod-1")
+                .prodName("Lamp v2")
+                .prodPrice(new BigDecimal("120.00"))
+                .prodQuantity(4)
+                .active(true)
+                .build();
+
+        CountDownLatch refreshDone = new CountDownLatch(1);
+        when(repository.findAll())
+                .thenReturn(List.of(initial))
+                .thenAnswer(inv -> {
+                    refreshDone.countDown();
+                    return List.of(refreshed);
+                });
+
+        // Cold miss loads synchronously
+        assertEquals("Lamp", service.getAllProducts().get(0).getProdName());
+
+        // Advance past TTL -> returns stale immediately and triggers a single background refresh
+        nowNanos.addAndGet(Duration.ofSeconds(61).toNanos());
+        assertEquals("Lamp", service.getAllProducts().get(0).getProdName());
+        assertEquals("Lamp", service.getAllProducts().get(0).getProdName());
+        assertTrue(refreshDone.await(2, TimeUnit.SECONDS));
+
+        // Wait briefly for cache swap after refresh latch
+        long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
+        while (System.nanoTime() < deadline && !"Lamp v2".equals(service.getAllProducts().get(0).getProdName())) {
+            Thread.sleep(10);
+        }
+        assertEquals("Lamp v2", service.getAllProducts().get(0).getProdName());
+        verify(repository, times(2)).findAll();
     }
 }
