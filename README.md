@@ -119,9 +119,3 @@ This repository is split into two independent Catalyst services: **`backend/`** 
 4. **Promote to Production (after verifying Development):** Promote DataStore tables and environment variables to Production in Catalyst, update `VITE_API_BASE_URL` and `ZOHO_CATALYST_ENVIRONMENT=Production`, then deploy with `--production -ni`.
 
 
-
-## Documentation
-
-- [Changelog](CHANGELOG.md) — Release history
-
-## Licence 
