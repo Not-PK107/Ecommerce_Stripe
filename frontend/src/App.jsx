@@ -7,7 +7,6 @@ import {
   getProductImage,
   getSavedCart,
   getSavedCheckoutDetails,
-  getUnsplashSrcSet,
   handleProductImageError,
   hydrateProducts,
   isValidEmail,
@@ -468,7 +467,6 @@ function App({ initialProductsRequest = null } = {}) {
                         {imgSrc && (
                           <img
                             src={imgSrc}
-                            srcSet={getUnsplashSrcSet(imgSrc)}
                             sizes="(max-width: 650px) 46vw, (max-width: 950px) 31vw, 23vw"
                             width="400"
                             height="432"

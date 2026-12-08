@@ -6,7 +6,6 @@ import {
   getProductImage,
   getSavedCart,
   getSavedCheckoutDetails,
-  getUnsplashSrcSet,
   handleProductImageError,
   hydrateProducts,
   isValidEmail,
@@ -48,7 +47,7 @@ test("validation helpers validate email, name, and 10-digit phone", () => {
   expect(isValidPhone("98765abcde")).toBe(false);
 });
 
-test("getProductImage prioritizes backend prodImage, then name heuristics, then inline fallback", () => {
+test("getProductImage prioritizes backend prodImage and falls back to inline placeholder", () => {
   expect(
     getProductImage({
       productId: "89157000000053001",
@@ -70,12 +69,12 @@ test("getProductImage prioritizes backend prodImage, then name heuristics, then 
       prodName: "Apple MacBook Air",
       prodImage: "https://www.google.com/search?q=mac",
     }),
-  ).toContain("1611186871348");
+  ).toBe(FALLBACK_PRODUCT_IMAGE);
   expect(getProductImage({ productId: "999", prodName: "Ceramic Mug" })).toBe(
     FALLBACK_PRODUCT_IMAGE,
   );
-  expect(getProductImage({ productId: "999", prodName: "16GB RAM Module" })).toContain(
-    "1562976540",
+  expect(getProductImage({ productId: "999", prodName: "16GB RAM Module" })).toBe(
+    FALLBACK_PRODUCT_IMAGE,
   );
 });
 
@@ -309,16 +308,9 @@ test("saveCachedProducts and getCachedProducts enforce TTL and handle corrupted 
   expect(getCachedProducts(corrupted, 2000, 5000)).toEqual([]);
 });
 
-test("getUnsplashSrcSet builds responsive srcSet only for Unsplash URLs", () => {
-  const srcSet = getUnsplashSrcSet(
-    "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=800&q=80",
+test("hydrateProducts attaches inline fallback when prodImage is missing", () => {
+  expect(hydrateProducts([{ productId: "p-1", prodName: "16GB RAM Module" }])[0].prodImage).toBe(
+    FALLBACK_PRODUCT_IMAGE,
   );
-  expect(srcSet).toContain("w=400");
-  expect(srcSet).toContain("400w");
-  expect(srcSet).toContain("800w");
-  expect(getUnsplashSrcSet("https://example.com/lamp.jpg")).toBeUndefined();
-  expect(
-    hydrateProducts([{ productId: "p-1", prodName: "16GB RAM Module" }])[0].prodImage,
-  ).toContain("1562976540");
   expect(hydrateProducts(null)).toEqual([]);
 });

@@ -204,16 +204,16 @@ public class ProductRepository {
     private String resolveDefaultImage(String id, String name) {
         String lower = name == null ? "" : name.toLowerCase();
         if ("89157000000114003".equals(id) || lower.contains("iphone") || lower.contains("16 pro")) {
-            return "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80";
+            return "https://image-stripe-development.zohostratus.in/products/89157000000114003/539c89c1-232c-4d02-a6c3-4357f04956fd.jpg";
         }
         if ("89157000000053001".equals(id) || lower.contains("s24") || lower.contains("samsung")) {
-            return "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=800&q=80";
+            return "https://image-stripe-development.zohostratus.in/products/89157000000053001/69968ca7-9d7f-493d-9a16-bbf68f3914b0.jpg";
         }
         if ("89157000000083004".equals(id) || lower.contains("macbook") || (lower.contains("apple") && !lower.contains("iphone")) || lower.contains("m1")) {
-            return "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=800&q=80";
+            return "https://image-stripe-development.zohostratus.in/products/89157000000083004/bcf9bf57-2570-4239-932d-56aaca35ab87.jpg";
         }
         if ("89157000000083005".equals(id) || lower.contains("ram") || lower.contains("ddr4") || lower.contains("ddr")) {
-            return "https://images.unsplash.com/photo-1562976540-1502c2145186?auto=format&fit=crop&w=800&q=80";
+            return "https://image-stripe-development.zohostratus.in/products/89157000000083005/158878a7-cfb0-40ba-aa9f-6ed8a74ae095.jpg";
         }
         return null;
     }
@@ -225,7 +225,7 @@ public class ProductRepository {
                 .prodDescription("Titanium Gray, 256GB with Galaxy AI and Dynamic AMOLED 2X Display")
                 .prodPrice(new BigDecimal("129999.00"))
                 .prodQuantity(15)
-                .prodImage("https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=800&q=80")
+                .prodImage("https://image-stripe-development.zohostratus.in/products/89157000000053001/69968ca7-9d7f-493d-9a16-bbf68f3914b0.jpg")
                 .prodCategory("Smartphones")
                 .active(true)
                 .build();
@@ -235,7 +235,7 @@ public class ProductRepository {
                 .prodDescription("14-inch Liquid Retina XDR display, 16GB Unified Memory, 512GB SSD")
                 .prodPrice(new BigDecimal("164900.00"))
                 .prodQuantity(8)
-                .prodImage("https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=800&q=80")
+                .prodImage("https://image-stripe-development.zohostratus.in/products/89157000000083004/bcf9bf57-2570-4239-932d-56aaca35ab87.jpg")
                 .prodCategory("Laptops")
                 .active(true)
                 .build();
@@ -245,7 +245,7 @@ public class ProductRepository {
                 .prodDescription("High-performance desktop memory module with aluminum heat spreader")
                 .prodPrice(new BigDecimal("3499.00"))
                 .prodQuantity(30)
-                .prodImage("https://images.unsplash.com/photo-1562976540-1502c2145186?auto=format&fit=crop&w=800&q=80")
+                .prodImage("https://image-stripe-development.zohostratus.in/products/89157000000083005/158878a7-cfb0-40ba-aa9f-6ed8a74ae095.jpg")
                 .prodCategory("Components")
                 .active(true)
                 .build();
@@ -255,7 +255,7 @@ public class ProductRepository {
                 .prodDescription("Iphone 16 Pro Max in Natural Titanium, 256GB with Super Retina XDR display and A18 Pro chip")
                 .prodPrice(new BigDecimal("90000.00"))
                 .prodQuantity(11)
-                .prodImage("https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80")
+                .prodImage("https://image-stripe-development.zohostratus.in/products/89157000000114003/539c89c1-232c-4d02-a6c3-4357f04956fd.jpg")
                 .prodCategory("Electronics")
                 .active(true)
                 .build();

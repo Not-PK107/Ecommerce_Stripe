@@ -1,12 +1,3 @@
-const MACBOOK_IMAGE =
-  "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=800&q=80";
-const SAMSUNG_IMAGE =
-  "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=800&q=80";
-const RAM_IMAGE =
-  "https://images.unsplash.com/photo-1562976540-1502c2145186?auto=format&fit=crop&w=800&q=80";
-const IPHONE_IMAGE =
-  "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80";
-
 export const FALLBACK_PRODUCT_IMAGE =
   "data:image/svg+xml;charset=UTF-8," +
   encodeURIComponent(
@@ -20,7 +11,6 @@ export const FALLBACK_PRODUCT_IMAGE =
   );
 
 export function getProductImage(product) {
-  const name = (product?.prodName || "").toLowerCase();
   const rawImage = typeof product?.prodImage === "string" ? product.prodImage.trim() : "";
 
   if (
@@ -29,39 +19,6 @@ export function getProductImage(product) {
     !rawImage.includes("google.com/search")
   ) {
     return rawImage;
-  }
-
-  if (name.includes("iphone") || name.includes("16 pro") || name.includes("16 pro max")) {
-    return IPHONE_IMAGE;
-  }
-
-  if (
-    (name.includes("macbook") ||
-      name.includes("m1") ||
-      name.includes("apple") ||
-      name.includes("mac") ||
-      name.includes("laptop")) &&
-    !name.includes("iphone")
-  ) {
-    return MACBOOK_IMAGE;
-  }
-
-  if (
-    name.includes("s24") ||
-    name.includes("samsung") ||
-    name.includes("galaxy") ||
-    name.includes("ultra")
-  ) {
-    return SAMSUNG_IMAGE;
-  }
-
-  if (
-    /\bram\b/.test(name) ||
-    name.includes("ddr4") ||
-    /\bddr\b/.test(name) ||
-    name.includes("memory")
-  ) {
-    return RAM_IMAGE;
   }
 
   return FALLBACK_PRODUCT_IMAGE;
@@ -73,27 +30,6 @@ export function handleProductImageError(event) {
   img.dataset.fallbackApplied = "1";
   img.removeAttribute("srcset");
   img.src = FALLBACK_PRODUCT_IMAGE;
-}
-
-export function getUnsplashSrcSet(imageUrl) {
-  if (!imageUrl || typeof imageUrl !== "string") return undefined;
-  try {
-    const parsed = new URL(imageUrl);
-    if (parsed.hostname !== "images.unsplash.com") return undefined;
-    const widths = [400, 800];
-    return widths
-      .map((width) => {
-        const next = new URL(parsed.toString());
-        next.searchParams.set("w", String(width));
-        next.searchParams.set("auto", "format");
-        next.searchParams.set("fit", "crop");
-        next.searchParams.set("q", width <= 400 ? "75" : "80");
-        return `${next.toString()} ${width}w`;
-      })
-      .join(", ");
-  } catch {
-    return undefined;
-  }
 }
 
 export function isValidEmail(email) {
