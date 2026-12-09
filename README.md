@@ -3,7 +3,6 @@
 **Full-stack e-commerce storefront built with React 19 + Vite, Spring Boot (Java 25), Zoho Catalyst (Slate, AppSail, DataStore), and Stripe Checkout.**
 
 [![CI](https://github.com/Not-PK107/Ecommerce_Stripe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Not-PK107/Ecommerce_Stripe/actions/workflows/ci.yml)
-[![Release](https://github.com/Not-PK107/Ecommerce_Stripe/actions/workflows/release.yml/badge.svg)](https://github.com/Not-PK107/Ecommerce_Stripe/actions/workflows/release.yml)
 [![Latest Release](https://img.shields.io/github/v/release/Not-PK107/Ecommerce_Stripe?style=flat)](https://github.com/Not-PK107/Ecommerce_Stripe/releases)
 [![Crafted with Catalyst](https://img.shields.io/badge/Crafted%20with-Catalyst-2c4132?style=flat&logo=zoho&logoColor=white)](https://catalyst.zoho.com/pricing.html)
 
