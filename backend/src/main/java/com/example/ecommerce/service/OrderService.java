@@ -133,7 +133,6 @@ public class OrderService {
             throw insertionFailure;
         }
 
-        cartService.clearCart(customerId);
         return toResponse(order);
     }
 
@@ -190,7 +189,9 @@ public class OrderService {
                     }
                 }
                 order.setOrderStatus("PAID");
-                return toResponse(orderRepository.updateStatus(order));
+                Order savedOrder = orderRepository.updateStatus(order);
+                clearCartAfterFulfillment(savedOrder.getCustomerId(), orderId);
+                return toResponse(savedOrder);
             } catch (RuntimeException failure) {
                 for (int i = deducted.size() - 1; i >= 0; i--) {
                     Map.Entry<String, Integer> entry = deducted.get(i);
@@ -209,6 +210,18 @@ public class OrderService {
         }
 
         return toResponse(order);
+    }
+
+    private void clearCartAfterFulfillment(String customerId, String orderId) {
+        if (customerId == null || customerId.isBlank()) {
+            return;
+        }
+        try {
+            cartService.clearCart(customerId);
+        } catch (RuntimeException ex) {
+            logger.warn("Order {} is marked PAID, but failed to clear cart for customer {}",
+                    orderId, customerId, ex);
+        }
     }
 
     private OrderResponse toResponse(Order order) {

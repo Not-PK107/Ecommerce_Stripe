@@ -33,7 +33,7 @@ import static org.mockito.Mockito.when;
 class OrderServiceTest {
 
     @Test
-    void createOrder_UsesCurrentProductPriceAndClearsCartAfterPersistingItems() {
+    void createOrder_UsesCurrentProductPriceAndKeepsCartUntilPaymentSucceeds() {
         OrderRepository orderRepository = mock(OrderRepository.class);
         CustomerService customerService = mock(CustomerService.class);
         CartService cartService = mock(CartService.class);
@@ -74,7 +74,7 @@ class OrderServiceTest {
                 items.size() == 1
                         && "51".equals(items.get(0).getOrderId())
                         && new BigDecimal("9.00").equals(items.get(0).getSubtotal())));
-        verify(cartService).clearCart("customer-1");
+        verify(cartService, never()).clearCart("customer-1");
     }
 
     @Test
@@ -160,6 +160,7 @@ class OrderServiceTest {
         assertEquals("PAID", response.getOrderStatus());
         verify(productService).deductStock("product-1", 2);
         verify(orderRepository).updateStatus(order);
+        verify(cartService).clearCart("customer-1");
     }
 
     @Test
@@ -187,6 +188,33 @@ class OrderServiceTest {
 
         assertThrows(IllegalStateException.class, () -> service.fulfillOrder("51"));
         verify(orderRepository, never()).updateStatus(any());
+        verify(cartService, never()).clearCart(any());
+    }
+
+    @Test
+    void fulfillOrder_WhenClearCartFails_StillReturnsPaidOrder() {
+        OrderRepository orderRepository = mock(OrderRepository.class);
+        CustomerService customerService = mock(CustomerService.class);
+        CartService cartService = mock(CartService.class);
+        ProductService productService = mock(ProductService.class);
+        OrderService service = new OrderService(orderRepository, customerService, cartService, productService);
+
+        Order order = Order.builder()
+                .orderId("51")
+                .customerId("customer-1")
+                .orderStatus("PENDING_PAYMENT")
+                .items(List.of())
+                .build();
+
+        when(orderRepository.findById("51")).thenReturn(order);
+        when(orderRepository.updateStatus(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        doThrow(new IllegalStateException("Cart delete failed")).when(cartService).clearCart("customer-1");
+
+        OrderResponse response = service.fulfillOrder("51");
+
+        assertEquals("PAID", response.getOrderStatus());
+        verify(orderRepository).updateStatus(order);
+        verify(cartService).clearCart("customer-1");
     }
 
     @Test
